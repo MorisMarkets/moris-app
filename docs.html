@@ -16,7 +16,7 @@
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/site.css?v=22">
+<link rel="stylesheet" href="assets/site.css?v=23">
 <style>
 .docs{display:grid;grid-template-columns:230px minmax(0,1fr);gap:60px;padding-top:50px}
 .toc{position:sticky;top:96px;align-self:start;display:flex;flex-direction:column;gap:2px}
@@ -90,7 +90,7 @@
     <section id="built"><h2>Built on</h2>
       <p>MORIS is a non-custodial interface. It uses free, public infrastructure:</p>
       <table class="ftbl"><tr><th>Service</th><th>Used for</th></tr><tr><td>LI.FI API</td><td>Swaps, bridges, prices</td></tr><tr><td>Morpho Blue</td><td>Borrowing</td></tr><tr><td>GeckoTerminal</td><td>Charts, 24h change, trades</td></tr><tr><td>Blockscout</td><td>Balances & activity</td></tr><tr><td>Robinhood Chain RPC</td><td>Reads & confirmations</td></tr></table>
-      <p style="margin-top:14px">The website source code is public on GitHub for transparency: <a class="lime" href="https://github.com/MorisMarkets/moris-web" target="_blank" rel="noopener">github.com/MorisMarkets/moris-web ↗</a>. Every change is visible in its history.</p></section>
+      <p style="margin-top:14px">The website source code is public on GitHub for transparency: <a class="lime" href="https://github.com/MorisMarkets/moris-app" target="_blank" rel="noopener">github.com/MorisMarkets/moris-app ↗</a>. Every change is visible in its history.</p></section>
     <section id="network"><h2>Network details</h2>
       <table class="ftbl"><tr><th>Field</th><th>Value</th></tr><tr><td>Network name</td><td>Robinhood Chain</td></tr><tr><td>Chain ID</td><td>4663</td></tr><tr><td>Currency</td><td>ETH</td></tr><tr><td>RPC</td><td>rpc.mainnet.chain.robinhood.com (+ dRPC, PublicNode fallbacks)</td></tr><tr><td>Explorer</td><td>robinhoodchain.blockscout.com</td></tr><tr><td>USDG</td><td>0x5fc5…d168</td></tr><tr><td>Morpho Blue</td><td>0x9D53…1010</td></tr></table>
 <pre><button class="btn btn-ghost btn-sm cp">Copy</button><span class="c"># Full addresses</span>
@@ -100,8 +100,8 @@ Morpho Blue  0x9D53d5E3bd5E8d4Cbfa6DB1ca238AEA02E651010</pre></section>
       <ul><li>MORIS never holds your funds or your private keys.</li><li>Token approvals are for the exact amount of each action, never unlimited.</li><li>Every swap and bridge transaction is checked before signing: it must go to the LI.FI router, on the right network, paying out only to your own wallet. Anything else is refused.</li><li>Trades with very high price impact need an extra confirmation.</li><li>Only connect from the official MORIS domain, and never share your seed phrase — MORIS will never ask for it.</li></ul></section>
   </article>
 </div>
-<script src="assets/config.js?v=22"></script>
-<script src="assets/shell.js?v=22"></script>
+<script src="assets/config.js?v=23"></script>
+<script src="assets/shell.js?v=23"></script>
 <script>
 MORIS.siteShell('Docs');
 const links=MORIS.$$('#toc a'),secs=links.map(a=>document.querySelector(a.getAttribute('href')));

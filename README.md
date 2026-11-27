@@ -1,4 +1,4 @@
-# MORIS — web
+# MORIS — app
 
 The source code of **[moris-markets.netlify.app](https://moris-markets.netlify.app)**, a non-custodial
 web app for trading stock tokens on **Robinhood Chain** (chain ID 4663).
@@ -57,7 +57,7 @@ _headers, netlify.toml, vercel.json
 ## Security reports
 
 Found a problem? Please open a private
-[security advisory](https://github.com/MorisMarkets/moris-web/security/advisories/new)
+[security advisory](https://github.com/MorisMarkets/moris-app/security/advisories/new)
 rather than a public issue.
 
 ---

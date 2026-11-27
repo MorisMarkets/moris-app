@@ -3,7 +3,7 @@
    Wallet + transactions: assets/web3.js (viem, EIP-6963 wallets). */
 (function(){
 const M = window.MORIS = {};
-M.SOURCE_URL = 'https://github.com/MorisMarkets/moris-web'; /* public source code repository */
+M.SOURCE_URL = 'https://github.com/MorisMarkets/moris-app'; /* public source code repository */
 M.cfg = Object.assign({integrator:'moris',seasonStart:'2026-11-01',seasonWeeks:12,pointsPerUsd:0.1,defaultSlippage:0.01,priceImpactWarn:3,priceImpactBlock:15,borrowLimit:0.9,healthAlert:1.3}, window.MORIS_CONFIG||{});
 M.seasonStart = ()=>Math.floor(Date.parse(M.cfg.seasonStart+'T00:00:00Z')/1000);
 M.points = usd=>Math.floor(usd*M.cfg.pointsPerUsd);
