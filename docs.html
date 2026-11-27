@@ -16,7 +16,7 @@
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/site.css?v=23">
+<link rel="stylesheet" href="assets/site.css?v=24">
 <style>
 .docs{display:grid;grid-template-columns:230px minmax(0,1fr);gap:60px;padding-top:50px}
 .toc{position:sticky;top:96px;align-self:start;display:flex;flex-direction:column;gap:2px}
@@ -100,8 +100,8 @@ Morpho Blue  0x9D53d5E3bd5E8d4Cbfa6DB1ca238AEA02E651010</pre></section>
       <ul><li>MORIS never holds your funds or your private keys.</li><li>Token approvals are for the exact amount of each action, never unlimited.</li><li>Every swap and bridge transaction is checked before signing: it must go to the LI.FI router, on the right network, paying out only to your own wallet. Anything else is refused.</li><li>Trades with very high price impact need an extra confirmation.</li><li>Only connect from the official MORIS domain, and never share your seed phrase — MORIS will never ask for it.</li></ul></section>
   </article>
 </div>
-<script src="assets/config.js?v=23"></script>
-<script src="assets/shell.js?v=23"></script>
+<script src="assets/config.js?v=24"></script>
+<script src="assets/shell.js?v=24"></script>
 <script>
 MORIS.siteShell('Docs');
 const links=MORIS.$$('#toc a'),secs=links.map(a=>document.querySelector(a.getAttribute('href')));

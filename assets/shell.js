@@ -7,7 +7,7 @@ M.SOURCE_URL = 'https://github.com/MorisMarkets/moris-app'; /* public source cod
 M.cfg = Object.assign({integrator:'moris',seasonStart:'2026-11-01',seasonWeeks:12,pointsPerUsd:0.1,defaultSlippage:0.01,priceImpactWarn:3,priceImpactBlock:15,borrowLimit:0.9,healthAlert:1.3}, window.MORIS_CONFIG||{});
 M.seasonStart = ()=>Math.floor(Date.parse(M.cfg.seasonStart+'T00:00:00Z')/1000);
 M.points = usd=>Math.floor(usd*M.cfg.pointsPerUsd);
-const W3_URL = new URL('assets/web3.js?v=21', document.baseURI).href;
+const W3_URL = new URL('assets/web3.js?v=24', document.baseURI).href;
 M.w3p = import(W3_URL).then(m=>(M.w3=m));
 const ZERO='0x0000000000000000000000000000000000000000', USDG_ADDR='0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168';
 let WETH_GECKO=null;
@@ -199,17 +199,26 @@ M.connect = async(then)=>{
   dispatchEvent(new Event('eip6963:requestProvider'));await new Promise(r=>setTimeout(r,150));
   const ws=w3.wallets();
   const mobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  const injected=ws.filter(w=>w.info.rdns!=='walletconnect'),wc=ws.find(w=>w.info.rdns==='walletconnect');
   const isOkx=w=>w.info.rdns===w3.OKX_RDNS||/okx/i.test(w.info.name);
-  const okxDetected=ws.some(isOkx);
-  /* OKX Wallet is always offered: connect if installed, otherwise open MORIS in the OKX app (mobile) or install (desktop) */
-  const okxLink=mobile?`okx://wallet/dapp/url?dappUrl=${encodeURIComponent(location.href)}`:'https://www.okx.com/web3';
-  const okxOffer=okxDetected?'':`<a class="wallet-opt" href="${okxLink}" ${mobile?'':'target="_blank" rel="noopener"'}><img src="${w3.OKX_ICON}" alt="" width="34" height="34" style="border-radius:10px">OKX Wallet<small>${mobile?'Open in OKX app ↗':'Install ↗'}</small></a>`;
-  const ordered=[...ws].sort((a,b)=>(isOkx(b)?1:0)-(isOkx(a)?1:0));
-  if(!ws.length){M.modal(`<h3>Connect a wallet</h3><p class="muted" style="margin:8px 0 14px;font-size:14px">${mobile?'Open MORIS inside your wallet app, or install a wallet.':'No browser wallet detected. Install one, refresh this page, then connect.'}</p>
-    ${okxOffer}${[['Rabby','https://rabby.io'],['MetaMask','https://metamask.io/download/'],['Coinbase Wallet','https://www.coinbase.com/wallet/downloads']].map(([n,u])=>`<a class="wallet-opt" href="${u}" target="_blank" rel="noopener"><i>◎</i>${n}<small>Install ↗</small></a>`).join('')}`);return}
-  M.modal(`<h3>Connect a wallet</h3><p class="muted" style="margin:6px 0 10px;font-size:14px">MORIS is non-custodial. Your keys never leave your wallet.</p>
-    ${ordered.map(w=>`<button class="wallet-opt" data-r="${M.esc(w.info.rdns)}">${w.info.icon?`<img src="${M.esc(w.info.icon)}" alt="" width="34" height="34" style="border-radius:10px">`:'<i>◎</i>'}${M.esc(w.info.name)}<small>${M.esc(w.info.hint||'Detected')}</small></button>`).join('')}${okxOffer}
-    <p class="muted" style="font-size:12px;margin-top:14px">By connecting you agree to the <a href="legal.html#terms" class="lime">Terms</a>. MORIS will ask your wallet to switch to Robinhood Chain.</p>`);
+  const ini=n=>`<i>${M.esc(n.replace(/[^A-Za-z0-9]/g,'').slice(0,2)||'◎')}</i>`;
+  const ico=(icon,name)=>icon?`<img src="${M.esc(icon)}" alt="" width="34" height="34" style="border-radius:10px">`:ini(name);
+  const btn=w=>`<button class="wallet-opt" data-r="${M.esc(w.info.rdns)}">${ico(w.info.icon,w.info.name)}${M.esc(w.info.name)}<small>${M.esc(w.info.hint||'Detected')}</small></button>`;
+  const link=(name,href,hint,icon,blank)=>`<a class="wallet-opt" href="${M.esc(href)}"${blank?' target="_blank" rel="noopener"':''}>${ico(icon,name)}${M.esc(name)}<small>${hint}</small></a>`;
+  const sec=t=>`<div class="label" style="margin:16px 0 2px">${t}</div>`;
+  const INSTALL=[['OKX Wallet','https://www.okx.com/web3',w3.OKX_ICON],['MetaMask','https://metamask.io/download/'],['Rabby','https://rabby.io'],['Coinbase Wallet','https://www.coinbase.com/wallet/downloads'],['Trust Wallet','https://trustwallet.com/download']];
+  const detected=[...injected].sort((a,b)=>(isOkx(b)?1:0)-(isOkx(a)?1:0));
+  let html=`<h3>Connect a wallet</h3><p class="muted" style="margin:6px 0 4px;font-size:14px">Any EVM wallet works. MORIS is non-custodial — your keys never leave your wallet.</p>`;
+  if(detected.length)html+=sec(mobile?'In this wallet':'Detected in this browser')+detected.map(btn).join('');
+  if(mobile&&!detected.length)html+=sec('Open MORIS in your wallet app')+w3.mobileDeepLinks().map(([n,h])=>link(n,h,'Open app ↗',/OKX/.test(n)?w3.OKX_ICON:'',false)).join('');
+  if(wc)html+=sec(mobile?'Any other wallet':'Phone or other wallet')+btn(wc);
+  const missing=INSTALL.filter(([n])=>!detected.some(w=>w.info.name.toLowerCase()===n.toLowerCase()));
+  if(!mobile&&missing.length)html+=detected.length
+    ?`<details style="margin-top:14px"><summary class="muted" style="cursor:pointer;font-size:13px">Don't see your wallet?</summary><p class="muted" style="font-size:12px;margin:8px 0 2px">Any wallet that runs as a browser extension appears above once installed${wc?'; phone wallets connect with WalletConnect':''}.</p>${missing.map(([n,h,i])=>link(n,h,'Install ↗',i,true)).join('')}</details>`
+    :sec('No wallet detected — install one, then refresh')+missing.map(([n,h,i])=>link(n,h,'Install ↗',i,true)).join('');
+  if(mobile&&!detected.length&&!wc)html+=`<p class="muted" style="font-size:12px;margin-top:12px">Using another wallet app? Open this page from its built-in browser.</p>`;
+  html+=`<p class="muted" style="font-size:12px;margin-top:14px">By connecting you agree to the <a href="legal.html#terms" class="lime">Terms</a>. MORIS will ask your wallet to switch to Robinhood Chain.</p>`;
+  M.modal(html);
   M.$$('.wallet-opt[data-r]').forEach(b=>b.onclick=async()=>{b.querySelector('small').textContent=b.dataset.r==='walletconnect'?'Opening QR…':'Check your wallet…';if(b.dataset.r==='walletconnect')M.closeModal();
     try{await w3.connect(b.dataset.r);M.store.set('moris_wallet_rdns',b.dataset.r);M.closeModal();M.toast('Wallet connected');then&&then()}
     catch(e){if(b.isConnected)b.querySelector('small').textContent='Detected';M.fail(e)}})};

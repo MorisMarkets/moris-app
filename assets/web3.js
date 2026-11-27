@@ -43,11 +43,51 @@ async function walletConnectProvider(){
 export const walletConnectEnabled=()=>!!CFG.walletConnectProjectId;
 export const OKX_RDNS='com.okex.wallet';
 export const OKX_ICON='data:image/svg+xml;base64,'+btoa('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" rx="10" fill="#000"/><g fill="#fff"><rect x="8" y="8" width="7.5" height="7.5" rx="1"/><rect x="24.5" y="8" width="7.5" height="7.5" rx="1"/><rect x="16.25" y="16.25" width="7.5" height="7.5" rx="1"/><rect x="8" y="24.5" width="7.5" height="7.5" rx="1"/><rect x="24.5" y="24.5" width="7.5" height="7.5" rx="1"/></g></svg>');
-export function wallets(){const a=[...found.values()];
-  /* OKX Wallet: announced via EIP-6963 in recent versions; older versions only inject window.okxwallet */
-  if(window.okxwallet&&!a.some(w=>w.info.rdns===OKX_RDNS||w.provider===window.okxwallet))a.push({info:{name:'OKX Wallet',rdns:OKX_RDNS,icon:OKX_ICON},provider:window.okxwallet});
-  if(!a.length&&window.ethereum)a.push({info:{name:'Browser wallet',rdns:'injected',icon:''},provider:window.ethereum});
-  if(walletConnectEnabled())a.push({info:{name:'WalletConnect',rdns:'walletconnect',icon:WC_ICON,hint:'Mobile wallets via QR'},provider:null});return a}
+/* Every EVM wallet, from four sources:
+   1. EIP-6963 announcements (modern extensions: MetaMask, Rabby, OKX, Coinbase, Trust, Phantom, Zerion…)
+   2. legacy globals that some wallets inject instead of / besides EIP-6963
+   3. window.ethereum (+ window.ethereum.providers[] when several extensions share it) — this is also how
+      in-app browsers of mobile wallets (MetaMask, Trust, OKX, Bitget, TokenPocket, imToken, SafePal…) connect
+   4. WalletConnect for any other wallet, when a project ID is configured */
+const NAME_FLAGS=[['isOkxWallet','OKX Wallet'],['isOKExWallet','OKX Wallet'],['isRabby','Rabby'],['isTrust','Trust Wallet'],['isTrustWallet','Trust Wallet'],
+  ['isCoinbaseWallet','Coinbase Wallet'],['isBitKeep','Bitget Wallet'],['isBitgetWallet','Bitget Wallet'],['isTokenPocket','TokenPocket'],['isImToken','imToken'],
+  ['isSafePal','SafePal'],['isPhantom','Phantom'],['isZerion','Zerion'],['isRainbow','Rainbow'],['isBraveWallet','Brave Wallet'],['isFrame','Frame'],
+  ['isExodus','Exodus'],['isMathWallet','MathWallet'],['isOneInchIOSWallet','1inch Wallet'],['isOneInchAndroidWallet','1inch Wallet'],['isTally','Taho'],
+  ['isFrontier','Frontier'],['isGamestop','GameStop Wallet'],['isZeal','Zeal'],['isBackpack','Backpack'],['isMetaMask','MetaMask']]; // MetaMask last: many wallets also set isMetaMask
+export function walletName(p){for(const [f,n] of NAME_FLAGS)if(p&&p[f])return n;return 'Browser wallet'}
+const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,'-');
+function legacyProviders(){
+  const out=[],push=x=>{if(x&&typeof x.request==='function'&&!out.includes(x))out.push(x)};
+  try{push(window.okxwallet);push(window.trustwallet);push(window.trustWallet);push(window.coinbaseWalletExtension);push(window.phantom?.ethereum);
+    push(window.bitkeep?.ethereum);push(window.tokenpocket?.ethereum);push(window.zerionWallet);push(window.rabby)}catch(e){}
+  try{const eth=window.ethereum;if(eth){(Array.isArray(eth.providers)?eth.providers:[]).forEach(push);push(eth)}}catch(e){}
+  return out;
+}
+export function wallets(){
+  const a=[...found.values()];
+  const seen=new Set(a.map(w=>w.provider));
+  const names=new Set(a.map(w=>w.info.name.toLowerCase()));
+  for(const p of legacyProviders()){
+    if(seen.has(p))continue;seen.add(p);
+    const name=walletName(p);
+    if(name!=='Browser wallet'&&names.has(name.toLowerCase()))continue; // same wallet already announced via EIP-6963
+    names.add(name.toLowerCase());
+    const icon=name==='OKX Wallet'?OKX_ICON:'';
+    a.push({info:{name,rdns:name==='OKX Wallet'?OKX_RDNS:'injected:'+slug(name),icon},provider:p});
+  }
+  if(walletConnectEnabled())a.push({info:{name:'WalletConnect',rdns:'walletconnect',icon:WC_ICON,hint:'QR code · 500+ wallets'},provider:null});
+  return a;
+}
+/* open MORIS inside a mobile wallet's built-in browser */
+export function mobileDeepLinks(url=location.href){
+  const u=new URL(url),enc=encodeURIComponent(url);
+  return [
+    ['MetaMask',`https://metamask.app.link/dapp/${u.host}${u.pathname}${u.search}`],
+    ['Trust Wallet',`https://link.trustwallet.com/open_url?coin_id=60&url=${enc}`],
+    ['OKX Wallet',`okx://wallet/dapp/url?dappUrl=${enc}`],
+    ['Coinbase Wallet',`https://go.cb-w.com/dapp?cb_url=${enc}`],
+  ];
+}
 let cur = null; // {provider,address,rdns}
 const listeners = [], chainListeners = [];
 export const onAccount = f=>listeners.push(f);
@@ -64,6 +104,7 @@ export async function connect(rdns){
   const w=wallets().find(x=>x.info.rdns===rdns)||wallets()[0];
   if(!w){const e=new Error('No wallet found');e.code='NO_WALLET';throw e}
   const acc=await w.provider.request({method:'eth_requestAccounts'});
+  if(!acc||!acc[0])throw new Error('No account approved — unlock your wallet and try again');
   cur={provider:w.provider,address:v.getAddress(acc[0]),rdns:w.info.rdns};hook(w.provider);emit();
   try{await ensureChain(RH_ID)}catch(e){/* user may switch later */}
   return cur.address;
@@ -130,6 +171,8 @@ export function friendlyError(e){
   if(e?.status===429||/rate.?limit/i.test(m))return 'Too many requests right now — please try again in a few seconds.';
   if(/No available quotes|NO_QUOTE|1002/i.test(m))return 'No route found for this amount. Try a different amount or token.';
   if(e?.code==='UNSAFE')return m;
+  if(e?.code===-32002||/already pending|already processing/i.test(m))return 'Your wallet already has a request waiting — open the wallet extension or app to continue.';
+  if(/no account|accounts? (is|are) empty/i.test(m))return 'Unlock your wallet and make sure it has an EVM account, then try again.';
   if(/timeout|timed out|Failed to fetch|NetworkError/i.test(m))return 'Network problem — check your connection and try again.';
   return m.length>160?m.slice(0,160)+'…':m;
 }
