@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Earn — MORIS</title>
+<meta name="description" content="Earn yield on USDG in curated Morpho vaults on Robinhood Chain.">
+<meta name="theme-color" content="#08080a">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MORIS">
+<meta property="og:title" content="Earn — MORIS">
+<meta property="og:description" content="Earn yield on USDG in curated Morpho vaults on Robinhood Chain.">
+<meta property="og:image" content="assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css?v=22">
+<style>
+.vaults{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.vault{display:flex;flex-direction:column;gap:14px;text-align:left;width:100%;cursor:pointer;transition:.15s}
+.vault:hover{border-color:var(--line-2)}
+.vault.on{border-color:rgba(212,255,90,.6);background:radial-gradient(90% 120% at 100% 0%,rgba(212,255,90,.08),transparent 60%),var(--panel)}
+.vault .apy{font-size:34px;font-weight:600;letter-spacing:-.035em;color:var(--lime);line-height:1}
+.vault .row3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.vault .row3 small{display:block;color:var(--ink-3);font-size:11px;font-family:var(--mono);text-transform:uppercase;letter-spacing:.06em}
+.vault .row3 b{font-weight:600;font-size:14px}
+.mine{font-family:var(--mono);font-size:12px;color:var(--up)}
+.act-tabs{width:100%;display:flex;margin-bottom:14px}.act-tabs button{flex:1}
+@media (max-width:1100px){.vaults{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<main id="main">
+  <div class="ph"><div><h1>Earn</h1><p>Put idle USDG to work in curated Morpho vaults. Withdraw any time liquidity allows.</p></div>
+    <a class="btn btn-ghost" href="https://app.morpho.org" target="_blank" rel="noopener">Morpho ↗</a></div>
+  <div class="grid g4" style="margin-bottom:16px">
+    <div class="card stat"><span class="label">Your deposits</span><b id="sDep">—</b><small class="muted" id="sDep2">Connect to see</small></div>
+    <div class="card stat"><span class="label">Est. yearly earnings</span><b id="sYr">—</b><small class="muted">At current APY</small></div>
+    <div class="card stat"><span class="label">Best APY</span><b id="sBest">—</b><small class="muted" id="sBest2"></small></div>
+    <div class="card stat"><span class="label">USDG in wallet</span><b id="sWal">—</b><small class="muted"><a class="lime" href="bridge.html">Deposit →</a></small></div>
+  </div>
+  <div class="grid g-main">
+    <div class="vaults" id="vaults"></div>
+    <div class="card" style="position:sticky;top:90px;align-self:start">
+      <div class="tabs act-tabs" id="mode"><button class="on">Deposit</button><button>Withdraw</button></div>
+      <div id="vname" class="label" style="margin-bottom:10px"></div>
+      <div class="field"><div class="label"><span id="aL">Amount</span><span id="aBal" style="cursor:pointer">—</span></div><div class="row"><input id="amt" inputmode="decimal" placeholder="0.00" autocomplete="off"><span class="pill">USDG</span></div></div>
+      <div style="margin:14px 0">
+        <div class="kv">Net APY<b id="kA">—</b></div>
+        <div class="kv">Est. earnings / year<b id="kY">—</b></div>
+        <div class="kv">Performance fee<b id="kF">—</b></div>
+        <div class="kv">Your deposit<b id="kD">—</b></div>
+      </div>
+      <div id="warn"></div>
+      <button class="btn btn-lime btn-block btn-lg" id="go" style="margin-top:10px">Connect wallet</button>
+      <p class="muted" style="font-size:12px;margin-top:10px">Vaults lend your USDG to Morpho markets chosen by the curator. Yield is variable and not guaranteed; lending carries smart-contract and borrower risk. Withdrawals depend on available liquidity.</p>
+    </div>
+  </div>
+</main>
+<script src="assets/config.js?v=22"></script>
+<script src="assets/shell.js?v=22"></script>
+<script>
+const M=MORIS;M.appShell('earn');
+let VS=[],sel=0,mode='Deposit',pos={},wal=0n,w3;
+M.$('#vaults').innerHTML=M.loading(1).repeat(2);
+const F=(x,d)=>Number(w3.fmtUnits(x,d));
+(async()=>{w3=await M.w3p;
+  try{VS=await w3.earnVaults()}catch(e){M.$('#vaults').innerHTML=`<div class="callout bad">${M.esc(w3.friendlyError(e))}</div>`;return}
+  if(!VS.length){M.$('#vaults').innerHTML='<div class="callout">No listed USDG vaults right now.</div>';return}
+  const best=[...VS].sort((a,b)=>b.apy-a.apy)[0];M.$('#sBest').textContent=(best.apy*100).toFixed(2)+'%';M.$('#sBest2').textContent=best.name;
+  const want=M.param('v');sel=Math.max(0,VS.findIndex(v=>v.address.toLowerCase()===String(want).toLowerCase()));
+  render();refresh();M.wallet.on(refresh);
+})();
+function render(){
+  M.$('#vaults').innerHTML=VS.map((v,i)=>{const p=pos[v.address];return `<button class="card vault ${i===sel?'on':''}" data-i="${i}">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div class="asset">${M.tk('USDG')}<div>${M.esc(v.name)}<small>${M.esc(v.curators.join(', ')||'Morpho vault')}</small></div></div><span class="pill u">LISTED</span></div>
+    <div><span class="label">Net APY</span><div class="apy">${(v.apy*100).toFixed(2)}%</div></div>
+    <div class="row3"><div><small>Deposits</small><b>${M.big(v.tvl)}</b></div><div><small>30d avg</small><b>${(v.avgApy*100).toFixed(2)}%</b></div><div><small>Perf. fee</small><b>${(v.perfFee*100).toFixed(0)}%</b></div></div>
+    ${p&&p.assets>0n?`<div class="mine">● You have ${M.usd(F(p.assets,v.asset.decimals))} here</div>`:''}</button>`}).join('');
+  M.$$('.vault').forEach(b=>b.onclick=()=>{sel=+b.dataset.i;render();form()});form();
+}
+async function refresh(){
+  if(!M.wallet.addr){pos={};wal=0n;stats();render();return}
+  try{const [w,...ps]=await Promise.all([w3.balanceOf(w3.USDG,M.wallet.addr),...VS.map(v=>w3.vaultPosition(v,M.wallet.addr))]);wal=w;VS.forEach((v,i)=>pos[v.address]=ps[i])}catch(e){M.fail(e)}
+  stats();render();
+}
+function stats(){
+  const dep=VS.reduce((s,v)=>s+(pos[v.address]?F(pos[v.address].assets,v.asset.decimals):0),0),yr=VS.reduce((s,v)=>s+(pos[v.address]?F(pos[v.address].assets,v.asset.decimals)*v.apy:0),0);
+  M.$('#sDep').textContent=M.wallet.addr?M.usd(dep):'—';M.$('#sDep2').textContent=M.wallet.addr?`${VS.filter(v=>pos[v.address]?.assets>0n).length} vault(s)`:'Connect to see';
+  M.$('#sYr').textContent=M.wallet.addr?M.usd(yr):'—';M.$('#sWal').textContent=M.wallet.addr?M.usd(F(wal,6)):'—';
+}
+M.$$('#mode button').forEach(b=>b.onclick=()=>{mode=b.textContent;M.$$('#mode button').forEach(z=>z.classList.toggle('on',z===b));M.$('#amt').value='';form()});
+M.$('#amt').oninput=()=>{M.$('#amt').value=M.$('#amt').value.replace(/[^0-9.]/g,'').replace(/(\..*)\./g,'$1');form()};
+M.$('#aBal').onclick=()=>{const v=VS[sel];if(!v)return;const max=mode==='Deposit'?wal:(pos[v.address]?.assets||0n);M.$('#amt').value=max>0n?String(F(max,6)):'';M.$('#amt').dataset.max=mode==='Withdraw'&&max>0n?'1':'';form()};
+function form(){const v=VS[sel];if(!v)return;const a=parseFloat(M.$('#amt').value)||0,p=pos[v.address]||{assets:0n};
+  M.$('#vname').textContent=v.name;M.$('#kA').textContent=(v.apy*100).toFixed(2)+'%';M.$('#kF').textContent=(v.perfFee*100).toFixed(0)+'% of yield';
+  M.$('#kD').textContent=M.wallet.addr?M.usd(F(p.assets,6)):'—';M.$('#kY').textContent=M.usd((mode==='Deposit'?F(p.assets,6)+a:Math.max(0,F(p.assets,6)-a))*v.apy);
+  M.$('#aL').textContent=mode==='Deposit'?'Deposit':'Withdraw';
+  M.$('#aBal').textContent=M.wallet.addr?(mode==='Deposit'?'Wallet '+M.amt(F(wal,6)):'Deposited '+M.amt(F(p.assets,6))):'—';
+  const b=M.$('#go');M.$('#warn').innerHTML='';
+  if(!M.wallet.addr){b.textContent='Connect wallet';b.disabled=false;return}
+  let raw;try{raw=w3.parseUnits(M.$('#amt').value||'0',6)}catch(e){raw=0n}
+  if(!raw){b.textContent='Enter an amount';b.disabled=true;return}
+  if(mode==='Deposit'&&raw>wal){b.textContent='Insufficient USDG';b.disabled=true;return}
+  if(mode==='Withdraw'&&raw>p.assets){b.textContent='More than your deposit';b.disabled=true;return}
+  if(mode==='Deposit'&&v.apy<0.005)M.$('#warn').innerHTML='<div class="callout warn">This vault currently earns less than 0.5% APY.</div>';
+  b.textContent=mode==='Deposit'?`Deposit to ${v.symbol}`:`Withdraw from ${v.symbol}`;b.disabled=false}
+M.$('#go').onclick=async()=>{
+  if(!M.wallet.addr)return M.connect(refresh);const v=VS[sel];const raw=w3.parseUnits(M.$('#amt').value,6);
+  if(mode==='Deposit'){const pr=M.progress('Deposit to '+v.name,['Approve USDG','Deposit']);
+    try{const h=await w3.vaultDeposit(v,raw,s=>{if(s==='approve')pr.active(0,'Exact amount only');if(s==='deposit')pr.active(1,'Confirm in wallet')});pr.done(`Deposited ${M.$('#amt').value} USDG`,w3.explorerTx(h));M.toast('Deposit confirmed',{link:w3.explorerTx(h)})}catch(e){pr.fail(e)}}
+  else{const p=pos[v.address];const all=raw>=p.assets||M.$('#amt').dataset.max==='1';const pr=M.progress('Withdraw from '+v.name,['Withdraw']);
+    try{const h=await w3.vaultWithdraw(v,raw,all,()=>pr.active(0,'Confirm in wallet'));pr.done(all?'Withdrew everything':`Withdrew ${M.$('#amt').value} USDG`,w3.explorerTx(h));M.toast('Withdrawal confirmed',{link:w3.explorerTx(h)})}catch(e){pr.fail(e)}}
+  M.$('#amt').value='';M.$('#amt').dataset.max='';refresh();
+};
+</script>
+</body>
+</html>

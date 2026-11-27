@@ -1,0 +1,20 @@
+Copyright (c) 2026 MORIS. All rights reserved.
+
+This repository is published so that anyone can see the code behind
+https://moris-markets.netlify.app. Publishing it does not grant a licence.
+
+No permission is granted to copy, modify, merge, publish, distribute,
+sublicense, sell or otherwise use this code, in whole or in part, without
+prior written permission from MORIS.
+
+The MORIS name and the MORIS mark (assets/moris-mark*.png, assets/logo-source.png,
+assets/favicon.png, assets/apple-touch-icon.png, assets/og.png) are not licensed
+for any use.
+
+Third-party components keep their own licences:
+  - assets/vendor/viem-2.21.55.min.js          — viem, MIT License (notice in the file)
+  - assets/vendor/walletconnect-2.17.2.min.js  — WalletConnect, Apache-2.0 / MIT (notices in the file)
+Fonts are loaded from Google Fonts under the SIL Open Font License.
+
+THE CODE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND. Nothing in this
+repository is financial advice.

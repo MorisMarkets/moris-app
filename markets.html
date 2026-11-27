@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Markets — MORIS</title>
+<meta name="description" content="Live prices, 24h change, volume and liquidity for every stock token on Robinhood Chain.">
+<meta name="theme-color" content="#08080a">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MORIS">
+<meta property="og:title" content="Markets — MORIS">
+<meta property="og:description" content="Live prices, 24h change, volume and liquidity for every stock token on Robinhood Chain.">
+<meta property="og:image" content="assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css?v=22">
+<style>
+.movers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.mover{display:flex;flex-direction:column;gap:12px;transition:.15s}
+.mover:hover{border-color:var(--line-2);transform:translateY(-2px)}
+.mover .top-row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.mover b{font-size:22px;letter-spacing:-.02em}
+.filters{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.fsearch{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--panel-2);min-width:220px}
+.fsearch input{background:none;border:0;outline:none;flex:1;font-size:14px}
+.more{display:flex;justify-content:center;margin-top:14px}
+@media (max-width:1000px){.movers{grid-template-columns:repeat(2,minmax(0,1fr))}.hide-m{display:none}}
+@media (max-width:600px){.movers{grid-template-columns:repeat(4,72%);overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px}.mover{scroll-snap-align:start;min-width:0}}
+</style>
+</head>
+<body>
+<main id="main">
+  <div class="ph"><div><h1>Markets</h1><p id="sub">Stock tokens trading live on Robinhood Chain — open 24/7.</p></div>
+    <div class="tabs" id="view"><button class="on">All assets</button><button>Watchlist</button></div></div>
+  <div class="label" style="margin-bottom:10px">Top movers · 24h</div>
+  <div class="movers" id="movers"></div>
+  <div class="card">
+    <div class="filters">
+      <div class="chips" id="cats"></div>
+      <label class="fsearch"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="opacity:.5"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" placeholder="Filter by name or ticker"></label>
+    </div>
+    <div class="tbl-wrap"><table class="tbl">
+      <thead><tr><th style="width:30px"></th><th class="sort" data-k="s">Asset</th><th class="sort num" data-k="p">Price</th><th class="sort num" data-k="c1">1h</th><th class="sort num" data-k="c">24h</th><th class="sort num hide-m" data-k="v">Volume 24h</th><th class="sort num hide-m" data-k="liq">Liquidity</th><th></th></tr></thead>
+      <tbody id="rows"></tbody></table></div>
+    <div class="more" id="more"></div>
+    <p class="muted" style="font-size:12px;margin-top:14px">Prices: LI.FI · 24h change, volume &amp; liquidity: GeckoTerminal (largest pool). Updates every minute. Stock token availability depends on your jurisdiction.</p>
+  </div>
+</main>
+<script src="assets/config.js?v=22"></script>
+<script src="assets/shell.js?v=22"></script>
+<script>
+const M=MORIS;M.appShell('markets');
+const cats=['All','Tech','Finance','Consumer','Industrials','Energy','Healthcare','ETFs','Commodities','Crypto'];
+let cat='All',sortK='v',sortDir=-1,watchOnly=false,limit=40;
+const wl=new Set(M.store.get('moris_watch')||['NVDA','SPY','TSLA']);
+M.$('#movers').innerHTML=M.loading(1).repeat(4);M.$('#rows').innerHTML=`<tr><td colspan="8">${M.loading(6)}</td></tr>`;
+M.$('#cats').innerHTML=cats.map(c=>`<button class="${c===cat?'on':''}">${c}</button>`).join('');
+M.$$('#cats button').forEach(b=>b.onclick=()=>{cat=b.textContent;limit=40;M.$$('#cats button').forEach(x=>x.classList.toggle('on',x===b));rows()});
+M.$('#q').oninput=()=>{limit=40;rows()};
+M.$$('#view button').forEach((b,i)=>b.onclick=()=>{watchOnly=i===1;M.$$('#view button').forEach(x=>x.classList.toggle('on',x===b));rows()});
+M.$$('th.sort').forEach(th=>th.onclick=()=>{const k=th.dataset.k;sortDir=sortK===k?-sortDir:-1;sortK=k;rows()});
+function movers(){const m=M.stocks().filter(t=>t.c!=null&&t.v>10000).sort((a,b)=>Math.abs(b.c)-Math.abs(a.c)).slice(0,4);
+  M.$('#movers').innerHTML=m.map(t=>`<a class="card mover" href="trade.html?s=${encodeURIComponent(t.s)}"><div class="top-row"><div class="asset">${M.tk(t.s)}<div>${M.esc(t.s)}<small>${M.esc(t.n)}</small></div></div><span class="pill ${t.c<0?'':'u'}" style="${t.c<0?'color:var(--rose)':''}">${M.pct(t.c)}</span></div><b>${M.usd(t.p)}</b><span class="muted" style="font-size:12px">Vol ${M.big(t.v)} · Liq ${M.big(t.liq)}</span></a>`).join('')}
+function rows(){const q=M.$('#q').value.trim().toLowerCase();
+  let list=M.tokens.filter(t=>(cat==='All'||t.sec===cat)&&(!q||t.s.toLowerCase().includes(q)||t.n.toLowerCase().includes(q))&&(!watchOnly||wl.has(t.s)));
+  list.sort((a,b)=>{const x=a[sortK]??-1e18,y=b[sortK]??-1e18;return (x>y?1:x<y?-1:0)*sortDir});
+  M.$('#sub').textContent=`${M.stocks().length} stock tokens trading live on Robinhood Chain — open 24/7.`;
+  const shown=list.slice(0,limit);
+  M.$('#rows').innerHTML=shown.length?shown.map(t=>`<tr class="rowlink" data-s="${M.esc(t.s)}"><td><button class="star" data-s="${M.esc(t.s)}" aria-label="Watch ${M.esc(t.s)}" style="color:${wl.has(t.s)?'var(--lime)':'var(--ink-3)'};font-size:16px">${wl.has(t.s)?'★':'☆'}</button></td>
+    <td><div class="asset">${M.tk(t.s)}<div>${M.esc(t.s)}<small>${M.esc(t.n)}</small></div></div></td><td class="num">${M.usd(t.p)}</td><td class="num ${M.cls(t.c1)}">${M.pct(t.c1)}</td><td class="num ${M.cls(t.c)}">${M.pct(t.c)}</td>
+    <td class="num hide-m">${M.big(t.v)}</td><td class="num hide-m">${M.big(t.liq)}</td><td class="num"><a class="btn btn-ghost btn-sm" href="trade.html?s=${encodeURIComponent(t.s)}">Trade</a></td></tr>`).join('')
+    :`<tr><td colspan="8" class="muted" style="text-align:center;padding:40px">${watchOnly?'Your watchlist is empty. Tap ☆ on any asset to add it.':'No assets match your filter.'}</td></tr>`;
+  M.$('#more').innerHTML=list.length>limit?`<button class="btn btn-ghost" id="mb">Show more (${list.length-limit} left)</button>`:'';
+  if(M.$('#mb'))M.$('#mb').onclick=()=>{limit+=40;rows()};
+  M.$$('#rows tr.rowlink').forEach(r=>r.onclick=e=>{if(e.target.closest('.star,.btn'))return;location.href='trade.html?s='+encodeURIComponent(r.dataset.s)});
+  M.$$('#rows .star').forEach(b=>b.onclick=()=>{const s=b.dataset.s;wl.has(s)?wl.delete(s):wl.add(s);M.store.set('moris_watch',[...wl]);M.toast(wl.has(s)?s+' added to watchlist':s+' removed from watchlist');rows()});
+}
+M.ready.then(()=>{movers();rows()});M.onTick(()=>{rows();movers()});
+</script>
+</body>
+</html>

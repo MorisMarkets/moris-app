@@ -1,0 +1,48 @@
+/* Wallet modal, transaction progress and toasts for pages that don't load site.css (the landing page).
+   Everything is scoped to #modalBg / .toast-box so it can't clash with the page's own styles. */
+:root{--panel-3:#222226}
+#modalBg{position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(6px);z-index:1000;display:none;align-items:center;justify-content:center;padding:16px;font-family:var(--sans);color:var(--ink);text-align:left}
+#modalBg.open{display:flex}
+#modalBg .modal{background:var(--panel);border:1px solid var(--line-2);border-radius:24px;padding:24px;width:min(420px,100%);max-height:90vh;overflow:auto;animation:mwPop .2s ease-out;font-size:15px;line-height:1.5}
+@keyframes mwPop{from{transform:scale(.96);opacity:0}}
+#modalBg h3{font-size:22px;letter-spacing:-.03em;font-weight:600}
+#modalBg .x{float:right;width:32px;height:32px;border-radius:10px;border:1px solid var(--line);background:none;color:var(--ink-2);font-size:16px;cursor:pointer}
+#modalBg .muted{color:var(--ink-3)}
+#modalBg .lime{color:var(--lime)}
+#modalBg .mono{font-family:var(--mono)}
+#modalBg .label{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+#modalBg .card{background:var(--panel-2);border:1px solid var(--line);border-radius:16px}
+#modalBg .grid{display:grid;gap:8px}
+#modalBg .g2{grid-template-columns:1fr 1fr}
+#modalBg .kv{display:flex;justify-content:space-between;align-items:center;font-size:13px;padding:6px 0;color:var(--ink-2)}
+#modalBg .kv b{color:var(--ink);font-weight:500}
+#modalBg .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:12px;padding:10px 16px;font-weight:600;font-size:14px;border:1px solid transparent;cursor:pointer;font-family:var(--sans);text-decoration:none}
+#modalBg .btn:disabled{opacity:.4;cursor:not-allowed}
+#modalBg .btn-lime{background:var(--lime);color:#111}
+#modalBg .btn-light{background:var(--ink);color:#111}
+#modalBg .btn-ghost{border-color:var(--line-2);background:rgba(255,248,242,.03);color:var(--ink)}
+#modalBg .btn-lg{padding:14px 22px;font-size:15px;border-radius:14px}
+#modalBg .btn-block{width:100%}
+#modalBg .wallet-opt{display:flex;align-items:center;gap:12px;width:100%;padding:12px;border-radius:14px;border:1px solid var(--line);background:none;color:var(--ink);margin-top:8px;text-align:left;font:600 15px var(--sans);cursor:pointer;text-decoration:none}
+#modalBg .wallet-opt:hover{border-color:var(--line-2);background:rgba(255,248,242,.04)}
+#modalBg .wallet-opt i{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-style:normal;background:var(--panel-3)}
+#modalBg .wallet-opt small{margin-left:auto;font-weight:400;color:var(--ink-3);font-size:12px}
+#modalBg .callout{display:flex;gap:10px;padding:12px 14px;border-radius:14px;border:1px solid rgba(212,255,90,.3);background:rgba(212,255,90,.05);font-size:14px}
+#modalBg .callout.ok{border-color:rgba(126,240,168,.4);background:rgba(126,240,168,.07)}
+#modalBg .callout.bad{border-color:rgba(255,122,122,.4);background:rgba(255,122,122,.07)}
+#modalBg input[type=checkbox]{accent-color:var(--lime)}
+#modalBg .tx-step{display:flex;gap:12px;align-items:center;padding:11px 0;border-top:1px dashed var(--line);font-size:14px}
+#modalBg .tx-step:first-child{border-top:0}
+#modalBg .tx-step .n{width:26px;height:26px;border-radius:50%;border:1px solid var(--line-2);display:grid;place-items:center;font-family:var(--mono);font-size:11px;flex:none}
+#modalBg .tx-step small{display:block;color:var(--ink-3);font-size:12px}
+#modalBg .tx-step.done .n{background:var(--lime);color:#111;border-color:var(--lime)}
+#modalBg .tx-step.bad .n{background:var(--rose);color:#111}
+.toast-box{position:fixed;bottom:20px;right:20px;z-index:1100;display:flex;flex-direction:column;gap:8px;font-family:var(--sans)}
+.toast-box .toast{background:var(--panel-2);border:1px solid var(--line-2);border-radius:14px;padding:12px 16px;font-size:14px;color:var(--ink);box-shadow:0 10px 30px rgba(0,0,0,.4);display:flex;gap:10px;align-items:center;animation:mwPop .2s}
+.toast-box .toast::before{content:"✓";width:22px;height:22px;border-radius:50%;background:var(--up);color:#111;display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}
+.toast-box .toast.err::before{content:"!";background:var(--rose)}
+.toast-box a{color:var(--lime)}
+/* nav wallet button on the landing page */
+.wbtn{display:inline-flex;align-items:center;gap:8px}
+.wbtn.on{background:rgba(20,20,22,.55);color:var(--ink);border:1px solid var(--line-2);backdrop-filter:blur(16px)}
+@media (max-width:600px){.toast-box{left:16px;right:16px}.wbtn .long{display:none}}

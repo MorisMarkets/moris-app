@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Points — MORIS</title>
+<meta name="description" content="MORIS Points: 10 points for every $100 you trade or bridge, with a season leaderboard.">
+<meta name="theme-color" content="#08080a">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MORIS">
+<meta property="og:title" content="Points — MORIS">
+<meta property="og:description" content="MORIS Points: 10 points for every $100 you trade or bridge, with a season leaderboard.">
+<meta property="og:image" content="assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css?v=22">
+<style>
+.ptop{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;margin-bottom:16px}
+.big{background:radial-gradient(70% 120% at 100% 100%,rgba(212,255,90,.22),transparent 60%),radial-gradient(60% 90% at 0% 0%,rgba(255,150,120,.16),transparent 60%),var(--panel)}
+.big .n{font-size:64px;font-weight:600;letter-spacing:-.05em;line-height:1;margin-top:10px}
+.season{display:flex;gap:4px;margin-top:14px}
+.season span{flex:1;height:6px;border-radius:6px;background:rgba(255,248,242,.1)}
+.season span.on{background:var(--lime)}
+.task{display:grid;grid-template-columns:40px 1fr auto;gap:14px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
+.task:first-child{border-top:0}
+.task .bar{margin-top:8px;max-width:260px}
+.me td{background:rgba(212,255,90,.06)}
+.medal{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 4px;border-radius:8px;font-family:var(--mono);font-size:11px;background:var(--panel-3)}
+.medal.g1{background:#ffd36b;color:#111}.medal.g2{background:#e0e0e0;color:#111}.medal.g3{background:#ffb38a;color:#111}
+@media (max-width:900px){.ptop{grid-template-columns:minmax(0,1fr)}.big .n{font-size:48px}}
+</style>
+</head>
+<body>
+<main id="main">
+  <div class="ph"><div><h1>MORIS Points</h1><p>Earn 10 points for every $100 you trade or bridge through MORIS. Calculated from onchain transfers.</p></div></div>
+  <div class="ptop">
+    <div class="card big"><span class="label l" id="seasonL">Season 1</span><div class="n" id="pts">—</div>
+      <div style="display:flex;gap:30px;margin-top:14px;flex-wrap:wrap"><div><span class="label">Rank</span><div style="font-size:22px;font-weight:600" id="rank">—</div></div><div><span class="label">Volume</span><div style="font-size:22px;font-weight:600" id="vol">—</div></div><div><span class="label">Transfers</span><div style="font-size:22px;font-weight:600" id="cnt">—</div></div></div>
+      <div class="season" id="season"></div></div>
+    <div class="card"><h3>How points work</h3>
+      <div class="kv">Trade or bridge via MORIS<b class="lime">10 pts / $100</b></div>
+      <div class="kv">Counted when<b>Transfer is complete</b></div>
+      <div class="kv">Season length<b>12 weeks</b></div>
+      <div class="kv">Source<b>LI.FI transfer records</b></div>
+      <p class="muted" style="font-size:12px;margin-top:10px">Points are a loyalty program and have no cash value. Rules may change between seasons.</p></div>
+  </div>
+  <div class="grid g2">
+    <div class="card"><div class="card-h"><h3>Milestones</h3><span class="label">This season</span></div><div id="tasks"></div></div>
+    <div class="card"><div class="card-h"><h3>Leaderboard</h3><div class="tabs" id="lbT"><button class="on">Season</button><button>7 days</button></div></div>
+      <div class="tbl-wrap"><table class="tbl"><thead><tr><th>#</th><th>Trader</th><th class="num">Volume</th><th class="num">Points</th></tr></thead><tbody id="lb"></tbody></table></div></div>
+  </div>
+</main>
+<script src="assets/shell.js?v=22"></script>
+<script>
+const M=MORIS;M.appShell('points');
+const SEASON_START=M.seasonStart(), WEEK=7*86400, WEEKS=M.cfg.seasonWeeks; // set in assets/config.js
+const wk=Math.min(WEEKS,Math.max(1,Math.floor((Date.now()/1000-SEASON_START)/WEEK)+1));
+M.$('#seasonL').textContent=`Season 1 · Week ${wk} of ${WEEKS}`;M.$('#season').innerHTML=Array.from({length:WEEKS},(_,i)=>`<span class="${i<wk?'on':''}"></span>`).join('');
+let all=[],week=false;
+const ptsOf=v=>M.points(v);
+async function loadAll(){M.$('#lb').innerHTML=`<tr><td colspan="4">${M.loading(4)}</td></tr>`;const w3=await M.w3p;
+  try{all=(await w3.transfers({fromTimestamp:SEASON_START})).filter(x=>x.status==='DONE')}catch(e){all=[];M.$('#lb').innerHTML=`<tr><td colspan="4" class="muted">${M.esc(w3.friendlyError(e))}</td></tr>`;return}
+  board();mine()}
+function agg(from){const m={};all.filter(x=>(x.sending?.timestamp||0)>=from).forEach(x=>{const a=(x.fromAddress||'').toLowerCase();if(!a)return;m[a]=m[a]||{a,v:0,n:0};m[a].v+=+x.sending?.amountUSD||0;m[a].n++});return Object.values(m).sort((a,b)=>b.v-a.v)}
+function board(){const list=agg(week?Date.now()/1000-WEEK:SEASON_START),me=(M.wallet.addr||'').toLowerCase(),idx=list.findIndex(x=>x.a===me);
+  const row=(x,i,cls='')=>`<tr class="${cls}"><td><span class="medal ${i<3?'g'+(i+1):''}">${i+1}</span></td><td class="mono" style="font-size:13px"><a target="_blank" rel="noopener" href="https://robinhoodchain.blockscout.com/address/${x.a}">${x.a===me?'You · ':''}${M.short(x.a)}</a></td><td class="num">${M.usd(x.v,0)}</td><td class="num ${x.a===me?'lime':''}">${M.num(ptsOf(x.v),0)}</td></tr>`;
+  M.$('#lb').innerHTML=list.length?list.slice(0,15).map((x,i)=>row(x,i,x.a===me?'me':'')).join('')+(idx>=15?`<tr><td colspan="4" class="muted" style="text-align:center;padding:6px">⋯</td></tr>`+row(list[idx],idx,'me'):'')
+    :'<tr><td colspan="4" class="muted" style="text-align:center;padding:30px">No completed transfers yet this period — be the first on the board.</td></tr>';
+  if(M.wallet.addr)M.$('#rank').textContent=idx>=0?'#'+(idx+1):'—'}
+function mine(){const me=(M.wallet.addr||'').toLowerCase();
+  const my=all.filter(x=>(x.fromAddress||'').toLowerCase()===me);const vol=my.reduce((s,x)=>s+(+x.sending?.amountUSD||0),0);
+  const swaps=my.filter(x=>x.sending?.chainId===x.receiving?.chainId).length,bridges=my.length-swaps;
+  M.$('#pts').textContent=M.wallet.addr?M.num(ptsOf(vol),0):'—';M.$('#vol').textContent=M.wallet.addr?M.usd(vol,0):'—';M.$('#cnt').textContent=M.wallet.addr?my.length:'—';
+  const tasks=[['trade','Make your first trade','Buy any stock token',swaps,1,'trade.html'],['bridge','Bridge to Robinhood Chain','Any amount, any route',bridges,1,'bridge.html'],
+    ['markets','Reach $100 volume','100 points',vol,100,'markets.html'],['baskets','Reach $1,000 volume','1,000 points',vol,1000,'baskets.html'],['points','Reach $10,000 volume','10,000 points',vol,10000,'markets.html']];
+  M.$('#tasks').innerHTML=(M.wallet.addr?'':'<div class="callout" style="margin-bottom:10px">Connect your wallet to track your progress.</div>')+tasks.map(([i,t,d,a,b,h])=>`<div class="task"><span class="ic">${M.icon(i)}</span><div>${t}<small class="muted" style="display:block;font-size:12px">${d}</small><div class="bar"><span style="width:${Math.min(100,a/b*100)}%"></span></div></div>${a>=b?'<span class="pill u">✓ Done</span>':`<a class="btn btn-ghost btn-sm" href="${h}">Go</a>`}</div>`).join('');
+  if(!M.wallet.addr)M.$('#rank').textContent='—'}
+M.$$('#lbT button').forEach((b,i)=>b.onclick=()=>{week=i===1;M.$$('#lbT button').forEach(z=>z.classList.toggle('on',z===b));board()});
+M.wallet.on(()=>{board();mine()});loadAll();
+</script>
+</body>
+</html>

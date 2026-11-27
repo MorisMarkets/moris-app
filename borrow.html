@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Borrow — MORIS</title>
+<meta name="description" content="Borrow USDG against your stock tokens on Morpho, without selling them.">
+<meta name="theme-color" content="#08080a">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MORIS">
+<meta property="og:title" content="Borrow — MORIS">
+<meta property="og:description" content="Borrow USDG against your stock tokens on Morpho, without selling them.">
+<meta property="og:image" content="assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css?v=22">
+<style>
+.mkts{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.mk{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;border:1px solid var(--line);background:var(--panel);text-align:left;transition:.15s}
+.mk:hover{border-color:var(--line-2)}
+.mk.on{border-color:rgba(212,255,90,.6);background:rgba(212,255,90,.05)}
+.mk small{display:block;color:var(--ink-3);font-size:11px;font-family:var(--mono)}
+.gauge{position:relative;height:12px;border-radius:12px;background:linear-gradient(90deg,var(--up),var(--lime) 50%,var(--peach) 75%,var(--rose));margin:16px 0 8px}
+.gauge .pin{position:absolute;top:-6px;width:4px;height:24px;border-radius:3px;background:var(--ink);box-shadow:0 0 0 4px rgba(255,248,242,.15);transition:left .4s}
+.health{font-size:40px;font-weight:600;letter-spacing:-.04em}
+.act-tabs{width:100%;display:flex;margin-bottom:14px}.act-tabs button{flex:1}
+</style>
+</head>
+<body>
+<main id="main">
+  <div class="ph"><div><h1>Borrow</h1><p>Borrow USDG against your stock tokens on Morpho — without selling them.</p></div>
+    <a class="btn btn-ghost" href="https://app.morpho.org" target="_blank" rel="noopener">Morpho ↗</a></div>
+  <div class="label" style="margin-bottom:10px">Markets on Robinhood Chain</div>
+  <div class="mkts" id="mkts"></div>
+  <div class="grid g4" style="margin-bottom:16px">
+    <div class="card stat"><span class="label">Liquidation LTV</span><b id="sL">—</b><small class="muted">Morpho market LLTV</small></div>
+    <div class="card stat"><span class="label">Borrow APY</span><b id="sA">—</b><small class="muted">Variable</small></div>
+    <div class="card stat"><span class="label">Available to borrow</span><b id="sV">—</b><small class="muted">Market liquidity</small></div>
+    <div class="card stat"><span class="label">Your debt</span><b id="sD">—</b><small class="muted" id="sD2"></small></div>
+  </div>
+  <div class="grid g-main">
+    <div class="grid" style="align-content:start">
+      <div class="card">
+        <div class="tabs act-tabs" id="mode"><button class="on">Borrow</button><button>Repay</button><button>Withdraw</button></div>
+        <div id="form"></div>
+      </div>
+      <div class="card"><h3 style="margin-bottom:6px">Your positions</h3><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Market</th><th class="num">Collateral</th><th class="num">Debt</th><th class="num">LTV</th><th class="num">Health</th></tr></thead><tbody id="pos"></tbody></table></div></div>
+    </div>
+    <div class="card" style="position:sticky;top:90px;align-self:start">
+      <span class="label">Health after this action</span><div class="health" id="hf">—</div><div id="hfL" class="muted" style="font-size:14px"></div>
+      <div class="gauge"><span class="pin" id="pin" style="left:0%"></span></div>
+      <div style="display:flex;justify-content:space-between" class="label"><span>Safe</span><span>Liquidation</span></div>
+      <div style="margin:18px 0">
+        <div class="kv">Collateral<b id="kc">—</b></div>
+        <div class="kv">Collateral value<b id="kcv">—</b></div>
+        <div class="kv">Debt<b id="kd">—</b></div>
+        <div class="kv">Loan-to-value<b id="kl">—</b></div>
+        <div class="kv">Liquidation price<b id="kp">—</b></div>
+      </div>
+      <p class="muted" style="font-size:12px">Prices from the market's onchain oracle. If your LTV reaches the liquidation LTV, part of your collateral can be sold to repay the loan. MORIS blocks borrowing above 90% of the limit.</p>
+    </div>
+  </div>
+</main>
+<script src="assets/config.js?v=22"></script>
+<script src="assets/shell.js?v=22"></script>
+<script>
+const M=MORIS;M.appShell('borrow');
+let mk=[],m=null,mode='Borrow',price=0n,pos={collateral:0n,borrow:0n},bal={c:0n,l:0n},w3;
+const E36=10n**36n,E18=10n**18n,LIM=BigInt(Math.round(M.cfg.borrowLimit*100));
+M.$('#mkts').innerHTML=M.loading(1);
+(async()=>{w3=await M.w3p;await M.ready;
+  try{mk=(await w3.morphoMarkets()).filter(x=>x.liquidityUsd>=10&&(M.byAddr(x.coll.address)?.kind==='stock'||x.coll.symbol==='WETH')).sort((a,b)=>b.liquidityUsd-a.liquidityUsd)}catch(e){M.$('#mkts').innerHTML=`<div class="callout bad">${M.esc(w3.friendlyError(e))}</div>`;return}
+  if(!mk.length){M.$('#mkts').innerHTML='<div class="callout">No listed Morpho markets with liquidity right now.</div>';return}
+  M.$('#mkts').innerHTML=mk.map((x,i)=>`<button class="mk" data-i="${i}">${M.tk(x.coll.symbol,1)}<div>${M.esc(x.coll.symbol)} → ${M.esc(x.loan.symbol)}<small>LLTV ${(Number(x.lltv)/1e16).toFixed(1)}% · ${M.big(x.liquidityUsd)} available</small></div></button>`).join('');
+  M.$$('.mk').forEach(b=>b.onclick=()=>select(+b.dataset.i));
+  const want=M.param('c');select(Math.max(0,mk.findIndex(x=>x.coll.symbol===want)));
+  M.wallet.on(()=>refresh());positions();
+})();
+M.$$('#mode button').forEach(b=>b.onclick=()=>{mode=b.textContent;M.$$('#mode button').forEach(z=>z.classList.toggle('on',z===b));form()});
+async function select(i){m=mk[i];M.$$('.mk').forEach((b,k)=>b.classList.toggle('on',k===i));
+  M.$('#sL').textContent=(Number(m.lltv)/1e16).toFixed(1)+'%';M.$('#sA').textContent=(m.apy*100).toFixed(2)+'%';M.$('#sV').textContent=M.usd(m.liquidityUsd);
+  price=m.price;try{price=await w3.oraclePrice(m)}catch(e){}
+  form();refresh()}
+async function refresh(){if(!m)return;
+  if(M.wallet.addr){try{const [p,c,l]=await Promise.all([w3.morphoPosition(m,M.wallet.addr),w3.balanceOf(m.coll.address,M.wallet.addr),w3.balanceOf(m.loan.address,M.wallet.addr)]);pos=p;bal={c,l}}catch(e){M.fail(e)}}
+  else{pos={collateral:0n,borrow:0n,borrowShares:0n};bal={c:0n,l:0n}}
+  M.$('#sD').textContent=M.usd(Number(w3.fmtUnits(pos.borrow,m.loan.decimals)));M.$('#sD2').textContent=M.wallet.addr?`${M.amt(Number(w3.fmtUnits(pos.collateral,m.coll.decimals)))} ${m.coll.symbol} collateral`:'Connect to see';
+  form(true);preview()}
+const F=(x,d)=>Number(w3.fmtUnits(x,d));
+const P=(s,d)=>{try{return w3.parseUnits(s||'0',d)}catch(e){return 0n}};
+function form(keep){if(!m)return;const cs=m.coll.symbol,ls=m.loan.symbol;const v1=keep&&M.$('#f1')?M.$('#f1').value:'',v2=keep&&M.$('#f2')?M.$('#f2').value:'';
+  const field=(id,label,sym,balTxt)=>`<div class="field" style="margin-bottom:10px"><div class="label"><span>${label}</span><span class="max" data-f="${id}" style="cursor:pointer">${balTxt}</span></div><div class="row"><input id="${id}" inputmode="decimal" placeholder="0.00" autocomplete="off"><span class="pill">${M.esc(sym)}</span></div></div>`;
+  const cb=M.wallet.addr?'Wallet '+M.amt(F(bal.c,m.coll.decimals)):'',lb=M.wallet.addr?'Wallet '+M.amt(F(bal.l,m.loan.decimals)):'';
+  M.$('#form').innerHTML=mode==='Borrow'?field('f1','Add collateral',cs,cb)+field('f2','Borrow',ls,'Max safe')+'<input type="range" id="rng" min="0" max="100" value="0"><div style="display:flex;justify-content:space-between" class="label"><span>0%</span><span>90% of limit</span></div>'
+    :mode==='Repay'?field('f1','Repay',ls,lb)+`<label class="kv" style="cursor:pointer"><span><input type="checkbox" id="full" style="accent-color:var(--lime)"> Repay everything</span><b>${M.amt(F(pos.borrow,m.loan.decimals))} ${M.esc(ls)}</b></label>`
+    :field('f1','Withdraw collateral',cs,'Max safe');
+  M.$('#form').insertAdjacentHTML('beforeend',`<div id="fwarn" style="margin-top:10px"></div><button class="btn btn-lime btn-block btn-lg" id="go" style="margin-top:12px">Connect wallet</button>`);
+  if(M.$('#f1'))M.$('#f1').value=v1;if(M.$('#f2'))M.$('#f2').value=v2;
+  M.$$('#form input[inputmode]').forEach(i=>i.oninput=()=>{i.value=i.value.replace(/[^0-9.]/g,'').replace(/(\..*)\./g,'$1');if(i.id==='f2'&&M.$('#rng'))syncRange();preview()});
+  if(M.$('#rng'))M.$('#rng').oninput=()=>{const max=safeBorrow();M.$('#f2').value=max>0n?trim(F(max*BigInt(M.$('#rng').value)/100n,m.loan.decimals)):'';preview()};
+  if(M.$('#full'))M.$('#full').onchange=()=>{M.$('#f1').value=M.$('#full').checked?trim(F(pos.borrow,m.loan.decimals)):'';M.$('#f1').disabled=M.$('#full').checked;preview()};
+  M.$$('.max').forEach(x=>x.onclick=()=>{const id=x.dataset.f;let v=0n;
+    if(mode==='Borrow'&&id==='f1')v=bal.c;if(mode==='Borrow'&&id==='f2')v=safeBorrow();if(mode==='Repay')v=bal.l<pos.borrow?bal.l:pos.borrow;if(mode==='Withdraw')v=safeWithdraw();
+    M.$('#'+id).value=v>0n?trim(F(v,id==='f2'||mode==='Repay'?m.loan.decimals:m.coll.decimals)):'';if(id==='f2')syncRange();preview()});
+  M.$('#go').onclick=go;preview()}
+const trim=n=>String(+n.toFixed(6));
+function syncRange(){const max=safeBorrow();const v=P(M.$('#f2').value,m.loan.decimals);M.$('#rng').value=max>0n?Number(v*100n/max):0}
+const collVal=c=>c*price/E36; // in loan raw units
+function safeBorrow(){const add=mode==='Borrow'?P(M.$('#f1')?.value,m.coll.decimals):0n;const lim=collVal(pos.collateral+add)*m.lltv/E18*LIM/100n-pos.borrow;const cap=lim<m.liquidity?lim:m.liquidity;return cap>0n?cap:0n}
+function safeWithdraw(){if(pos.borrow===0n)return pos.collateral;const needed=pos.borrow*E18*100n/LIM/m.lltv*E36/price+1n;const v=pos.collateral-needed;return v>0n?v:0n}
+function next(){let c=pos.collateral,b=pos.borrow;const a1=P(M.$('#f1')?.value,mode==='Repay'?m.loan.decimals:m.coll.decimals),a2=P(M.$('#f2')?.value,m.loan.decimals);
+  if(mode==='Borrow'){c+=a1;b+=a2}if(mode==='Repay'){b=M.$('#full')?.checked?0n:(b>a1?b-a1:0n)}if(mode==='Withdraw'){c=c>a1?c-a1:0n}return {c,b,a1,a2}}
+function preview(){if(!m)return;const {c,b,a1,a2}=next();const cv=collVal(c),lim=cv*m.lltv/E18;
+  const cvN=F(cv,m.loan.decimals),bN=F(b,m.loan.decimals),ltv=cvN?bN/cvN:0,hf=b>0n?F(lim,m.loan.decimals)/bN:Infinity,lltv=Number(m.lltv)/1e18;
+  M.$('#kc').textContent=`${M.amt(F(c,m.coll.decimals))} ${m.coll.symbol}`;M.$('#kcv').textContent=M.usd(cvN);M.$('#kd').textContent=`${M.amt(bN)} ${m.loan.symbol}`;
+  M.$('#kl').textContent=(ltv*100).toFixed(2)+'% / '+(lltv*100).toFixed(1)+'%';
+  M.$('#kp').textContent=b>0n&&c>0n?M.usd(bN/(F(c,m.coll.decimals)*lltv))+' per '+m.coll.symbol:'—';
+  M.$('#hf').textContent=b>0n?hf.toFixed(2):'∞';M.$('#pin').style.left=Math.min(98,(ltv/lltv)*90)+'%';
+  const [lbl,col]=b===0n?['No debt','var(--up)']:hf>1.5?['Safe','var(--up)']:hf>1.15?['Moderate risk','var(--peach)']:['High risk','var(--rose)'];M.$('#hfL').textContent=lbl;M.$('#hf').style.color=col;
+  const btn=M.$('#go'),warn=M.$('#fwarn');warn.innerHTML='';
+  if(!M.wallet.addr){btn.textContent='Connect wallet';btn.disabled=false;return}
+  const tooRisky=b>0n&&hf<1/M.cfg.borrowLimit;
+  if(mode==='Borrow'){
+    if(!a1&&!a2){btn.textContent='Enter an amount';btn.disabled=true;return}
+    if(a1>bal.c){btn.textContent='Insufficient '+m.coll.symbol;btn.disabled=true;return}
+    if(a2>m.liquidity){btn.textContent='Not enough market liquidity';btn.disabled=true;return}
+    if(tooRisky){btn.textContent='Above 90% of the limit';btn.disabled=true;warn.innerHTML='<div class="callout warn">Lower the borrow amount or add more collateral.</div>';return}
+    btn.textContent=a1&&a2?'Deposit & borrow':a1?'Deposit collateral':'Borrow '+m.loan.symbol;btn.disabled=false}
+  if(mode==='Repay'){
+    if(pos.borrow===0n){btn.textContent='No debt to repay';btn.disabled=true;return}
+    if(!a1){btn.textContent='Enter an amount';btn.disabled=true;return}
+    if(a1>bal.l){btn.textContent='Insufficient '+m.loan.symbol;btn.disabled=true;return}
+    btn.textContent='Repay '+m.loan.symbol;btn.disabled=false}
+  if(mode==='Withdraw'){
+    if(!a1){btn.textContent='Enter an amount';btn.disabled=true;return}
+    if(a1>pos.collateral){btn.textContent='More than your collateral';btn.disabled=true;return}
+    if(tooRisky){btn.textContent='Would put loan at risk';btn.disabled=true;return}
+    btn.textContent='Withdraw '+m.coll.symbol;btn.disabled=false}
+}
+async function go(){if(!M.wallet.addr)return M.connect(()=>refresh());const {a1,a2}=next();
+  try{
+    if(mode==='Borrow'){const st=[...(a1?[`Approve ${m.coll.symbol}`,'Deposit collateral']:[]),...(a2?[`Borrow ${m.loan.symbol}`]:[])];const pr=M.progress('Borrow on Morpho',st);
+      try{await w3.morphoSupplyAndBorrow(m,a1,a2,s=>{if(s==='approve')pr.active(0);if(s==='collateral')pr.active(1,'Confirm in wallet');if(s==='borrow')pr.active(st.length-1,'Confirm in wallet')});pr.done(a2?`Borrowed ${M.amt(F(a2,m.loan.decimals))} ${m.loan.symbol}`:'Collateral deposited')}catch(e){pr.fail(e)}}
+    if(mode==='Repay'){const full=!!M.$('#full')?.checked;const pr=M.progress('Repay loan',[`Approve ${m.loan.symbol}`,'Repay']);
+      try{await w3.morphoRepay(m,a1,full,s=>{if(s==='approve')pr.active(0);if(s==='repay')pr.active(1,'Confirm in wallet')});pr.done(full?'Loan fully repaid':`Repaid ${M.amt(F(a1,m.loan.decimals))} ${m.loan.symbol}`)}catch(e){pr.fail(e)}}
+    if(mode==='Withdraw'){const pr=M.progress('Withdraw collateral',['Withdraw']);
+      try{await w3.morphoWithdraw(m,a1,()=>pr.active(0,'Confirm in wallet'));pr.done(`Withdrew ${M.amt(F(a1,m.coll.decimals))} ${m.coll.symbol}`)}catch(e){pr.fail(e)}}
+  }finally{M.$$('#form input').forEach(i=>{if(i.inputMode)i.value=''});await refresh();positions()}
+}
+async function positions(){const el=M.$('#pos');if(!M.wallet.addr){el.innerHTML='<tr><td colspan="5" class="muted" style="text-align:center;padding:24px">Connect your wallet to see your loans.</td></tr>';return}
+  el.innerHTML=`<tr><td colspan="5">${M.loading(2)}</td></tr>`;
+  const rows=[];await Promise.all(mk.map(async x=>{try{const p=await w3.morphoPosition(x,M.wallet.addr);if(p.collateral>0n||p.borrow>0n){let pr=x.price;try{pr=await w3.oraclePrice(x)}catch(e){}
+    const cv=p.collateral*pr/E36,cvN=Number(w3.fmtUnits(cv,x.loan.decimals)),bN=Number(w3.fmtUnits(p.borrow,x.loan.decimals)),l=cvN?bN/cvN:0;
+    rows.push(`<tr class="rowlink" data-c="${M.esc(x.coll.symbol)}"><td><div class="asset">${M.tk(x.coll.symbol,1)}${M.esc(x.coll.symbol)} / ${M.esc(x.loan.symbol)}</div></td><td class="num">${M.amt(Number(w3.fmtUnits(p.collateral,x.coll.decimals)))}</td><td class="num">${M.amt(bN)}</td><td class="num">${(l*100).toFixed(1)}%</td><td class="num ${bN&&l/(Number(x.lltv)/1e18)>.85?'dn':'up'}">${bN?((Number(x.lltv)/1e18)/l).toFixed(2):'∞'}</td></tr>`)}}catch(e){}}));
+  el.innerHTML=rows.join('')||'<tr><td colspan="5" class="muted" style="text-align:center;padding:24px">No open positions.</td></tr>';
+  M.$$('#pos tr.rowlink').forEach(r=>r.onclick=()=>{const i=mk.findIndex(x=>x.coll.symbol===r.dataset.c);if(i>=0)select(i)})}
+M.wallet.on(()=>positions());
+</script>
+</body>
+</html>

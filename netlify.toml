@@ -1,0 +1,23 @@
+# Netlify: static site, no build step. Security headers live in _headers.
+[build]
+  publish = "."
+  command = ""
+
+# Repo tooling is not part of the website
+[[redirects]]
+  from = "/scripts/*"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/public/*"
+  to = "/404.html"
+  status = 404
+  force = true
+
+# Unknown paths show the custom 404 page
+[[redirects]]
+  from = "/*"
+  to = "/404.html"
+  status = 404

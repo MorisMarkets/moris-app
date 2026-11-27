@@ -1,0 +1,14 @@
+# first design draft — not part of the site
+index-v1.html
+
+# local / OS files
+.DS_Store
+Thumbs.db
+*.log
+node_modules/
+.env
+.env.*
+
+# Local Netlify folder and the agent skills `netlify init` adds — not part of the site
+.netlify
+.agents/

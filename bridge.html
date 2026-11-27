@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bridge — MORIS</title>
+<meta name="description" content="Bridge funds to and from Robinhood Chain. Routes from LI.FI Intents, Across, Relay and more, compared live.">
+<meta name="theme-color" content="#08080a">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MORIS">
+<meta property="og:title" content="Bridge — MORIS">
+<meta property="og:description" content="Bridge funds to and from Robinhood Chain. Routes from LI.FI Intents, Across, Relay and more, compared live.">
+<meta property="og:image" content="assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css?v=22">
+<style>
+.bwrap{display:grid;grid-template-columns:460px minmax(0,1fr);gap:16px;align-items:start}
+.flip{display:grid;place-items:center;margin:-8px auto;position:relative;z-index:2;width:38px;height:38px;border-radius:12px;background:var(--panel-3);border:3px solid var(--panel);font-size:16px;transition:transform .2s}
+.flip:hover{transform:rotate(180deg)}
+.chainrow{display:flex;gap:8px;align-items:center;margin-top:10px}
+.chainrow img{width:24px;height:24px;border-radius:50%}
+.chainrow .sel{flex:1}
+.fixed{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:10px;background:var(--lime);color:#111;font-weight:600;font-size:14px;flex:1}
+.route{display:grid;grid-template-columns:1fr auto;gap:10px;padding:14px 16px;border:1px solid var(--line);border-radius:16px;margin-top:10px;cursor:pointer;transition:.15s;background:var(--panel-2)}
+.route:hover{border-color:var(--line-2)}
+.route.on{border-color:rgba(212,255,90,.6);background:rgba(212,255,90,.05)}
+.route b{font-weight:600}.route small{display:block;color:var(--ink-3);font-size:12px;font-family:var(--mono)}
+.route .out{text-align:right;font-family:var(--mono)}
+.route img{width:18px;height:18px;border-radius:5px;vertical-align:-4px;margin-right:6px}
+.hist a:hover{color:var(--lime)}
+@media (max-width:1000px){.bwrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<main id="main">
+  <div class="ph"><div><h1>Bridge</h1><p>Move funds to and from Robinhood Chain. Routes from Relay, Across, LI.FI Intents and more, compared live.</p></div>
+    <div class="tabs" id="dir"><button class="on">Deposit</button><button>Withdraw</button></div></div>
+  <div class="bwrap">
+    <div class="card">
+      <div class="field"><div class="label"><span>From</span><span id="fromBal">Balance —</span></div>
+        <div class="row"><input id="amt" inputmode="decimal" placeholder="0.00" autocomplete="off"><select class="sel" id="fromTok"></select></div>
+        <div class="chainrow" id="fromChainRow"></div></div>
+      <button class="flip" id="flip" aria-label="Switch direction">↓</button>
+      <div class="field"><div class="label"><span>To</span><span id="toBal"></span></div>
+        <div class="row"><input id="out" readonly placeholder="0.00"><select class="sel" id="toTok"></select></div>
+        <div class="chainrow" id="toChainRow"></div></div>
+      <div class="label" style="margin:18px 0 0">Routes</div>
+      <div id="routes"><p class="muted" style="font-size:13px;margin-top:10px">Enter an amount to compare routes.</p></div>
+      <button class="btn btn-lime btn-block btn-lg" id="go" style="margin-top:16px">Connect wallet</button>
+      <p class="muted" style="font-size:12px;margin-top:10px">You'll need gas on the source network. Failed routes are refunded on the source chain.</p>
+    </div>
+    <div class="grid">
+      <div class="card"><div class="card-h"><h3>Your MORIS transfers</h3><button class="btn btn-ghost btn-sm" id="refresh">Refresh</button></div><div id="hist" class="hist"></div></div>
+      <div class="card"><h3 style="margin-bottom:8px">Good to know</h3>
+        <div class="kv">Need gas on Robinhood Chain?<b>Bridge a little ETH</b></div><div class="kv">Main stablecoin<b>USDG (Paxos)</b></div><div class="kv">Fees<b>Shown before you sign</b></div><div class="kv">Custody<b>Your wallet, start to finish</b></div>
+        <a class="btn btn-ghost btn-sm" style="margin-top:12px" href="https://scan.li.fi" target="_blank" rel="noopener">Track any transfer on LI.FI Scan ↗</a></div>
+    </div>
+  </div>
+</main>
+<script src="assets/config.js?v=22"></script>
+<script src="assets/shell.js?v=22"></script>
+<script>
+const M=MORIS;M.appShell('bridge');
+const RH=4663,ZERO='0x0000000000000000000000000000000000000000',POPULAR=[1,8453,42161,10,56,137,43114,59144,534352,324,81457,5000,100];
+let dir='in',chains=[],other=8453,otherToks=[],routes=[],sel=0,ctrl=null,busy=false;
+const rhToks=()=>[M.bySym('USDG'),M.bySym('ETH')].filter(Boolean).map(t=>({address:t.addr,symbol:t.s,decimals:t.dec,priceUSD:t.p}));
+(async()=>{
+  const w3=await M.w3p;
+  try{chains=(await w3.chains()).filter(c=>c.id!==RH).sort((a,b)=>{const x=POPULAR.indexOf(a.id),y=POPULAR.indexOf(b.id);return (x<0?99:x)-(y<0?99:y)||a.name.localeCompare(b.name)})}
+  catch(e){M.$('#routes').innerHTML=`<div class="callout bad">${M.esc(w3.friendlyError(e))}</div>`;return}
+  const q=+M.param('from');if(chains.find(c=>c.id===q))other=q;
+  await M.ready;layout();await loadOtherToks();
+  M.wallet.on(()=>{balances();btn();history()});history();
+})();
+function chainSel(id){return `<img src="${M.esc(chains.find(c=>c.id===id)?.logoURI||'')}" alt="" onerror="this.style.visibility='hidden'"><select class="sel" id="chainSel">${chains.map(c=>`<option value="${c.id}" ${c.id===id?'selected':''}>${M.esc(c.name)}</option>`).join('')}</select>`}
+const rhRow=`<span class="fixed"><img src="assets/moris-mark-dark.png" alt="" width="16" style="border-radius:0">Robinhood Chain</span>`;
+function layout(){
+  M.$('#fromChainRow').innerHTML=dir==='in'?chainSel(other):rhRow;
+  M.$('#toChainRow').innerHTML=dir==='in'?rhRow:chainSel(other);
+  M.$('#chainSel').onchange=async e=>{other=+e.target.value;layout();await loadOtherToks()};
+}
+async function loadOtherToks(){
+  const w3=await M.w3p;M.$('#fromTok').innerHTML=M.$('#toTok').innerHTML='<option>…</option>';
+  try{const all=await w3.tokensOn(other);const want=['ETH','USDC','USDT','WETH','DAI','USDC.e','BNB','POL','AVAX','xDAI'];
+    otherToks=all.filter(t=>want.includes(t.symbol)||t.address===ZERO).sort((a,b)=>(a.address===ZERO?-1:0)-(b.address===ZERO?-1:0)||want.indexOf(a.symbol)-want.indexOf(b.symbol));
+    const seen=new Set();otherToks=otherToks.filter(t=>!seen.has(t.symbol)&&seen.add(t.symbol));
+  }catch(e){otherToks=[]}
+  fillToks();
+}
+function fillToks(){
+  const f=dir==='in'?otherToks:rhToks(),t=dir==='in'?rhToks():otherToks;
+  const pick=(list,pref)=>(list.find(x=>pref.includes(x.symbol))||list[0]||{}).address;
+  M.$('#fromTok').innerHTML=f.map(x=>`<option value="${x.address}">${M.esc(x.symbol)}</option>`).join('');
+  M.$('#toTok').innerHTML=t.map(x=>`<option value="${x.address}">${M.esc(x.symbol)}</option>`).join('');
+  M.$('#fromTok').value=pick(f,['USDC','USDG']);M.$('#toTok').value=pick(t,['USDG','USDC']);
+  M.$('#fromTok').onchange=()=>{balances();quote()};M.$('#toTok').onchange=quote;
+  balances();quote();
+}
+const fromT=()=>(dir==='in'?otherToks:rhToks()).find(x=>x.address===M.$('#fromTok').value);
+const toT=()=>(dir==='in'?rhToks():otherToks).find(x=>x.address===M.$('#toTok').value);
+const fromChain=()=>dir==='in'?other:RH, toChain=()=>dir==='in'?RH:other;
+let fromBal=null;
+async function balances(){
+  fromBal=null;const f=fromT();M.$('#fromBal').textContent='Balance —';if(!M.wallet.addr||!f){btn();return}
+  const w3=await M.w3p;try{fromBal=Number(w3.fmtUnits(await w3.balanceOf(f.address,M.wallet.addr,fromChain()),f.decimals));M.$('#fromBal').textContent='Balance '+M.amt(fromBal)+' '+f.symbol}catch(e){M.$('#fromBal').textContent='Balance unavailable'}
+  btn();
+}
+M.$('#fromBal').onclick=()=>{if(fromBal){const f=fromT();M.$('#amt').value=String(f.address===ZERO?Math.max(0,fromBal-0.001):fromBal);quote()}};
+M.$$('#dir button').forEach((b,i)=>b.onclick=()=>{dir=i?'out':'in';M.$$('#dir button').forEach(z=>z.classList.toggle('on',z===b));M.$('#amt').value='';layout();fillToks()});
+M.$('#flip').onclick=()=>M.$$('#dir button')[dir==='in'?1:0].click();
+M.$('#amt').oninput=()=>{M.$('#amt').value=M.$('#amt').value.replace(/[^0-9.]/g,'').replace(/(\..*)\./g,'$1');quote()};
+const quote=M.debounce(async()=>{
+  routes=[];sel=0;M.$('#out').value='';const a=parseFloat(M.$('#amt').value),f=fromT(),t=toT();
+  if(!a||!f||!t){M.$('#routes').innerHTML='<p class="muted" style="font-size:13px;margin-top:10px">Enter an amount to compare routes.</p>';btn();return}
+  const w3=await M.w3p;ctrl?.abort();ctrl=new AbortController();
+  M.$('#routes').innerHTML='<p class="muted" style="font-size:13px;margin-top:10px">Comparing routes…</p>';btn('Finding routes…');
+  try{routes=(await w3.routes({fromChainId:fromChain(),toChainId:toChain(),fromTokenAddress:f.address,toTokenAddress:t.address,fromAmount:w3.parseUnits(M.$('#amt').value,f.decimals),fromAddress:M.wallet.addr,signal:ctrl.signal})).slice(0,4);
+    if(!routes.length)throw new Error('No available quotes');
+    const dur=r=>r.steps.reduce((s,x)=>s+(x.estimate.executionDuration||0),0),fast=routes.reduce((b,r,i)=>dur(r)<dur(routes[b])?i:b,0);
+    const fmtD=s=>s<90?Math.round(s)+'s':Math.round(s/60)+' min';
+    M.$('#routes').innerHTML=routes.map((r,i)=>{const tool=r.steps[0].toolDetails||{};const out=Number(w3.fmtUnits(BigInt(r.toAmount),t.decimals));const gas=+r.gasCostUSD||0;
+      const fee=r.steps.reduce((s,x)=>s+(x.estimate.feeCosts||[]).reduce((a,c)=>a+(+c.amountUSD||0),0),0);
+      return `<div class="route ${i===sel?'on':''}" data-i="${i}"><div><b>${tool.logoURI?`<img src="${M.esc(tool.logoURI)}" alt="">`:''}${M.esc(tool.name||r.steps[0].tool)}</b> ${i===0?'<span class="pill l" style="margin-left:4px">BEST RETURN</span>':''}${i===fast&&i!==0?'<span class="pill" style="margin-left:4px">FASTEST</span>':''}
+        <small>~${fmtD(dur(r))} · fees ${M.usd(fee)} · gas ${M.usd(gas)}</small></div><div class="out">${M.amt(out)}<small>${M.esc(t.symbol)}</small></div></div>`}).join('');
+    M.$$('.route').forEach(el=>el.onclick=()=>{sel=+el.dataset.i;M.$$('.route').forEach(z=>z.classList.toggle('on',z===el));M.$('#out').value=M.amt(Number(w3.fmtUnits(BigInt(routes[sel].toAmount),t.decimals)))});
+    M.$('#out').value=M.amt(Number(w3.fmtUnits(BigInt(routes[0].toAmount),t.decimals)));
+    clearTimeout(window.__rt);window.__rt=setTimeout(()=>{if(!busy&&!M.$('#modalBg.open')&&routes.length)quote()},30000);
+  }catch(e){if(e.name==='AbortError')return;M.$('#routes').innerHTML=`<div class="callout bad" style="margin-top:10px">${M.esc(w3.friendlyError(e))}</div>`}
+  btn();
+},600);
+function btn(label){const b=M.$('#go');if(busy)return;
+  if(!M.wallet.addr){b.textContent='Connect wallet';b.disabled=false;return}
+  if(label){b.textContent=label;b.disabled=true;return}
+  const a=parseFloat(M.$('#amt').value)||0;
+  if(!a){b.textContent='Enter an amount';b.disabled=true;return}
+  if(fromBal!=null&&a>fromBal){b.textContent='Insufficient '+(fromT()?.symbol||'balance');b.disabled=true;return}
+  if(!routes.length){b.textContent='No route';b.disabled=true;return}
+  b.textContent=dir==='in'?'Bridge to Robinhood Chain':'Withdraw from Robinhood Chain';b.disabled=false}
+M.$('#go').onclick=async()=>{
+  if(!M.wallet.addr)return M.connect();if(!routes[sel])return;
+  const w3=await M.w3p,r=routes[sel],f=fromT(),t=toT();busy=true;
+  const pr=M.progress(dir==='in'?'Bridge to Robinhood Chain':'Withdraw from Robinhood Chain',[`Approve ${f.symbol} (if needed)`,'Confirm in wallet','Bridging','Received']);
+  try{const hash=await w3.executeRoute(r,(s,i,msg)=>{if(s==='approve')pr.active(0,'Exact amount only');if(s==='sign')pr.active(1,'Check your wallet');if(s==='bridge')pr.active(2,msg||'Waiting for the destination chain')});
+    pr.done(`${M.$('#amt').value} ${f.symbol} → ${M.$('#out').value} ${t.symbol} delivered`,`https://scan.li.fi/tx/${hash}`);M.toast('Transfer complete',{link:`https://scan.li.fi/tx/${hash}`});
+    M.$('#amt').value='';routes=[];quote();balances();history();
+  }catch(e){pr.fail(e)}finally{busy=false;btn()}
+};
+async function history(){
+  const el=M.$('#hist');if(!M.wallet.addr){el.innerHTML='<p class="muted" style="font-size:14px">Connect your wallet to see transfers you made through MORIS.</p>';return}
+  el.innerHTML=M.loading(3);const w3=await M.w3p;
+  try{const tr=(await w3.transfers({wallet:M.wallet.addr})).filter(x=>x.sending?.chainId!==x.receiving?.chainId).slice(0,8);
+    const cn=id=>id===RH?'Robinhood Chain':(chains.find(c=>c.id===id)?.name||'Chain '+id);
+    el.innerHTML=tr.length?tr.map(x=>{const s=x.sending,r=x.receiving||{};const amt=s.token?Number(w3.fmtUnits(BigInt(s.amount||0),s.token.decimals)):0;
+      return `<a class="list-row" target="_blank" rel="noopener" href="${M.esc(x.lifiExplorerLink||('https://scan.li.fi/tx/'+s.txHash))}"><span class="ic">${M.icon('bridge')}</span><div class="grow">${M.amt(amt)} ${M.esc(s.token?.symbol||'')}<small>${M.esc(cn(s.chainId))} → ${M.esc(cn(r.chainId))} · ${s.timestamp?M.ago(s.timestamp*1000):''}</small></div><span class="pill ${x.status==='DONE'?'u':x.status==='FAILED'?'':'p'}">${M.esc(x.status||'')}</span></a>`}).join('')
+      :'<p class="muted" style="font-size:14px">No bridge transfers through MORIS yet.</p>';
+  }catch(e){el.innerHTML=`<p class="muted" style="font-size:14px">${M.esc(w3.friendlyError(e))}</p>`}
+}
+M.$('#refresh').onclick=history;
+</script>
+</body>
+</html>

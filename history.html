@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>History — MORIS</title>
+<meta name="description" content="Your MORIS trades, bridges, loans and Earn deposits on Robinhood Chain, with CSV export.">
+<meta name="theme-color" content="#08080a">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MORIS">
+<meta property="og:title" content="History — MORIS">
+<meta property="og:description" content="Your MORIS trades, bridges, loans and Earn deposits on Robinhood Chain, with CSV export.">
+<meta property="og:image" content="assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css?v=22">
+<style>
+.htop{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.type{display:inline-flex;align-items:center;gap:8px;font-weight:600}
+.type .ic{width:28px;height:28px;border-radius:9px}
+.type .ic svg{width:14px;height:14px}
+.det{white-space:normal;min-width:200px;color:var(--ink-2);font-size:14px}
+.more{display:flex;justify-content:center;margin-top:14px}
+</style>
+</head>
+<body>
+<main id="main"></main>
+<script src="assets/config.js?v=22"></script>
+<script src="assets/shell.js?v=22"></script>
+<script>
+const M=MORIS;M.appShell('history');
+let rows=[],filter='All',next=null,w3,run=0,vaults=[];
+const MORPHO='0x9D53d5E3bd5E8d4Cbfa6DB1ca238AEA02E651010',CHAINS={};
+const MLABEL={supplyCollateral:'Deposit collateral',withdrawCollateral:'Withdraw collateral',borrow:'Borrow',repay:'Repay',deposit:'Earn deposit',withdraw:'Earn withdrawal',redeem:'Earn withdrawal'};
+function shell(){
+  const main=M.$('#main');
+  if(!M.wallet.addr){main.innerHTML=`<div class="ph"><div><h1>History</h1><p>Every trade, bridge, loan and Earn deposit you make through MORIS.</p></div></div>
+    <div class="card empty"><img src="assets/moris-mark.png" alt=""><h2>Connect your wallet</h2><p>Your history is read straight from Robinhood Chain and LI.FI — nothing is stored by MORIS.</p><button class="btn btn-lime btn-lg" onclick="MORIS.connect()">Connect wallet</button></div>`;return}
+  main.innerHTML=`<div class="ph"><div><h1>History</h1><p>Trades and bridges routed through MORIS, plus your Morpho loans and Earn deposits.</p></div>
+    <div style="display:flex;gap:8px"><button class="btn btn-ghost" id="rf">Refresh</button><button class="btn btn-light" id="csv">Export CSV</button></div></div>
+    <div class="card"><div class="htop"><div class="chips" id="flt">${['All','Trades','Bridges','Loans','Earn'].map(x=>`<button class="${x===filter?'on':''}">${x}</button>`).join('')}</div><span class="muted" id="cnt" style="font-size:13px"></span></div>
+    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Date</th><th>Type</th><th>Details</th><th class="num">Value</th><th>Status</th><th></th></tr></thead><tbody id="rows"><tr><td colspan="6">${M.loading(5)}</td></tr></tbody></table></div>
+    <div class="more" id="more"></div>
+    <p class="muted" style="font-size:12px;margin-top:12px">Sources: LI.FI transfer records (swaps &amp; bridges tagged MORIS) and Robinhood Chain via Blockscout (Morpho &amp; Earn). Token approvals are not listed.</p></div>`;
+  M.$('#rf').onclick=load;M.$('#csv').onclick=csv;
+  M.$$('#flt button').forEach(b=>b.onclick=()=>{filter=b.textContent;M.$$('#flt button').forEach(z=>z.classList.toggle('on',z===b));draw()});
+  load();
+}
+const amt=(raw,dec)=>{try{return Number(w3.fmtUnits(BigInt(raw||0),dec||18))}catch(e){return 0}};
+async function load(){
+  const me=M.wallet.addr,id=++run;rows=[];next=null;w3=await M.w3p;
+  try{const cs=await w3.chains();cs.forEach(c=>CHAINS[c.id]=c.name)}catch(e){}CHAINS[4663]='Robinhood Chain';
+  try{vaults=await w3.earnVaults()}catch(e){vaults=[]}
+  const [lf,bs]=await Promise.allSettled([w3.transfers({wallet:me}),w3.addressTxs(me)]);
+  if(id!==run)return;
+  if(lf.status==='fulfilled')lf.value.forEach(x=>{const s=x.sending||{},r=x.receiving||{};const bridge=s.chainId!==r.chainId;
+    rows.push({t:(s.timestamp||0)*1000,kind:bridge?'Bridges':'Trades',type:bridge?'Bridge':'Swap',icon:bridge?'bridge':'trade',
+      det:bridge?`${M.amt(amt(s.amount,s.token?.decimals))} ${s.token?.symbol||''} · ${CHAINS[s.chainId]||s.chainId} → ${CHAINS[r.chainId]||r.chainId}`:`${M.amt(amt(s.amount,s.token?.decimals))} ${s.token?.symbol||''} → ${M.amt(amt(r.amount,r.token?.decimals))} ${r.token?.symbol||''}`,
+      usd:+s.amountUSD||0,status:x.status||'',hash:s.txHash,link:x.lifiExplorerLink||`https://scan.li.fi/tx/${s.txHash}`})});
+  if(bs.status==='fulfilled'){addChain(bs.value.items);next=bs.value.next}
+  draw();
+}
+function addChain(items){
+  const vmap={};vaults.forEach(v=>vmap[v.address]=v.name);
+  items.forEach(x=>{if(!x.to)return;const m=MLABEL[x.method];if(!m)return;
+    if(x.to===MORPHO&&['supplyCollateral','withdrawCollateral','borrow','repay'].includes(x.method))rows.push({t:Date.parse(x.time),kind:'Loans',type:m,icon:'borrow',det:'Morpho Blue',usd:null,status:x.ok?'DONE':'FAILED',hash:x.hash,link:`https://robinhoodchain.blockscout.com/tx/${x.hash}`});
+    else if(vmap[x.to]&&['deposit','withdraw','redeem'].includes(x.method))rows.push({t:Date.parse(x.time),kind:'Earn',type:m,icon:'earn',det:vmap[x.to],usd:null,status:x.ok?'DONE':'FAILED',hash:x.hash,link:`https://robinhoodchain.blockscout.com/tx/${x.hash}`})});
+}
+function view(){return rows.filter(r=>filter==='All'||r.kind===filter).sort((a,b)=>b.t-a.t)}
+function draw(){const el=M.$('#rows');if(!el)return;const v=view();
+  M.$('#cnt').textContent=`${v.length} transaction${v.length===1?'':'s'}`;
+  el.innerHTML=v.length?v.map(r=>`<tr><td class="mono" style="font-size:12px">${new Date(r.t).toLocaleString([], {year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}</td>
+    <td><span class="type"><span class="ic">${M.icon(r.icon)}</span>${M.esc(r.type)}</span></td><td class="det">${M.esc(r.det)}</td><td class="num">${r.usd==null?'—':M.usd(r.usd)}</td>
+    <td><span class="pill ${r.status==='DONE'?'u':r.status==='FAILED'?'':'p'}" style="${r.status==='FAILED'?'color:var(--rose)':''}">${M.esc(r.status==='DONE'?'Completed':r.status==='FAILED'?'Failed':r.status||'Pending')}</span></td>
+    <td class="num"><a class="lime" target="_blank" rel="noopener" href="${M.esc(r.link)}">View ↗</a></td></tr>`).join('')
+    :`<tr><td colspan="6" class="muted" style="text-align:center;padding:40px">No ${filter==='All'?'':filter.toLowerCase()+' '}activity yet. <a class="lime" href="markets.html">Make your first trade →</a></td></tr>`;
+  M.$('#more').innerHTML=next?'<button class="btn btn-ghost" id="mb">Load older onchain activity</button>':'';
+  if(M.$('#mb'))M.$('#mb').onclick=async()=>{M.$('#mb').textContent='Loading…';try{const r=await w3.addressTxs(M.wallet.addr,next);addChain(r.items);next=r.next}catch(e){M.fail(e)}draw()};
+}
+function csv(){
+  const q=s=>`"${String(s??'').replace(/"/g,'""')}"`;
+  const lines=[['date_utc','type','details','value_usd','status','network','tx_hash','link'].join(',')].concat(view().map(r=>[new Date(r.t).toISOString(),r.type,r.det,r.usd==null?'':r.usd.toFixed(2),r.status,r.kind==='Bridges'?'cross-chain':'Robinhood Chain',r.hash,r.link].map(q).join(',')));
+  const blob=new Blob([lines.join('\n')],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download=`moris-history-${M.wallet.addr.slice(0,8)}-${new Date().toISOString().slice(0,10)}.csv`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  M.toast(`Exported ${view().length} rows`);
+}
+M.wallet.on(shell);shell();
+</script>
+</body>
+</html>

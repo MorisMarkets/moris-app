@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portfolio — MORIS</title>
+<meta name="description" content="Your MORIS portfolio: stock tokens, loans, points and activity on Robinhood Chain.">
+<meta name="theme-color" content="#08080a">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MORIS">
+<meta property="og:title" content="Portfolio — MORIS">
+<meta property="og:description" content="Your MORIS portfolio: stock tokens, loans, points and activity on Robinhood Chain.">
+<meta property="og:image" content="assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css?v=22">
+<style>
+.alloc{display:flex;height:10px;border-radius:10px;overflow:hidden;gap:2px;margin:6px 0 16px;background:var(--panel-2)}
+.legend{display:flex;flex-direction:column;gap:8px}
+.legend div{display:flex;align-items:center;gap:8px;font-size:13px}
+.legend i{width:9px;height:9px;border-radius:3px}
+.legend span{margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--ink-2)}
+.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.quick a{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:16px;background:var(--panel-2);border:1px solid var(--line);font-weight:600;font-size:14px;transition:.15s}
+.quick a:hover{border-color:var(--line-2);transform:translateY(-2px)}
+.quick svg{width:20px;height:20px;color:var(--lime)}
+.act a.list-row:hover{color:var(--lime)}
+@media (max-width:600px){.quick{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<main id="main"></main>
+<script src="assets/config.js?v=22"></script>
+<script src="assets/shell.js?v=22"></script>
+<script>
+const M=MORIS;M.appShell('home');
+const ZERO='0x0000000000000000000000000000000000000000';
+let H=[],other=[],debt=0,pts=null,run=0;
+const quick=()=>[['bridge.html','bridge','Deposit funds'],['markets.html','trade','Trade a stock'],['baskets.html','baskets','Buy a basket'],['borrow.html','borrow','Borrow USDG']].map(([h,i,l])=>`<a href="${h}">${M.icon(i)}${l}</a>`).join('');
+function shell(){
+  const main=M.$('#main');
+  if(!M.wallet.addr){
+    main.innerHTML=`<div class="ph"><div><h1>Portfolio</h1><p>Your positions on Robinhood Chain, in one place.</p></div></div>
+    <div class="card empty"><img src="assets/moris-mark.png" alt=""><h2>Connect your wallet</h2><p>See your stock tokens, loans, points and activity on Robinhood Chain. MORIS never holds your funds.</p>
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn btn-lime btn-lg" onclick="MORIS.connect()">Connect wallet</button><a class="btn btn-ghost btn-lg" href="markets.html">Explore markets</a></div></div>
+    <div class="quick" style="margin-top:16px">${quick()}</div>`;return}
+  main.innerHTML=`<div class="ph"><div><h1>Portfolio</h1><p class="mono" style="font-size:13px">${M.esc(M.wallet.addr)}</p></div>
+      <div style="display:flex;gap:8px"><button class="btn btn-ghost" id="rf">Refresh</button><a class="btn btn-ghost" href="bridge.html">Deposit</a><a class="btn btn-light" href="markets.html">Trade</a></div></div>
+    <div class="grid g4" style="margin-bottom:16px">
+      <div class="card stat"><span class="label">Wallet value</span><b id="sv">—</b><small id="sd" class="muted"></small></div>
+      <div class="card stat"><span class="label">ETH for gas</span><b id="se">—</b><small class="muted" id="se2"></small></div>
+      <div class="card stat"><span class="label">Borrowed · Morpho</span><b id="sb">—</b><small class="muted"><a href="borrow.html" class="lime">Manage →</a></small></div>
+      <div class="card stat"><span class="label">MORIS Points</span><b id="sp">—</b><small class="muted"><a href="points.html" class="lime">Details →</a></small></div>
+    </div>
+    <div class="grid g-main">
+      <div class="grid" style="align-content:start">
+        <div class="card"><div class="card-h"><h3>Holdings</h3><a class="btn btn-ghost btn-sm" href="markets.html">Add more</a></div>
+          <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Asset</th><th class="num">Price</th><th class="num">24h</th><th class="num">Balance</th><th class="num">Value</th><th></th></tr></thead><tbody id="hold"><tr><td colspan="6">${M.loading(4)}</td></tr></tbody></table></div>
+          <div id="otherT"></div></div>
+      </div>
+      <div class="grid" style="align-content:start">
+        <div class="card"><h3>Allocation</h3><div class="alloc" id="alloc" style="margin-top:14px"></div><div class="legend" id="legend"></div></div>
+        <div class="card act"><div class="card-h" style="margin-bottom:6px"><h3>Recent activity</h3><a class="lime" style="font-size:13px" target="_blank" rel="noopener" href="https://robinhoodchain.blockscout.com/address/${M.wallet.addr}">All ↗</a></div><div id="act">${M.loading(3)}</div></div>
+        <div class="quick" style="grid-template-columns:1fr 1fr">${quick()}</div>
+      </div>
+    </div>`;
+  M.$('#rf').onclick=load;load();
+}
+async function load(){
+  const me=M.wallet.addr,id=++run;if(!me)return;const w3=await M.w3p;await M.ready;
+  const [eth,toks]=await Promise.all([w3.balanceOf(ZERO,me).catch(()=>0n),w3.walletTokens(me)]);if(id!==run)return;
+  H=[];other=[];
+  const ethN=Number(w3.fmtUnits(eth,18));if(ethN>0)H.push({t:M.eth,bal:ethN});
+  toks.forEach(x=>{const t=M.byAddr(x.address);const bal=Number(w3.fmtUnits(x.raw,x.decimals));if(bal<=0)return;if(t)H.push({t,bal});else other.push({...x,bal})});
+  H.sort((a,b)=>b.bal*b.t.p-a.bal*a.t.p);
+  M.$('#se').textContent=M.amt(ethN)+' ETH';M.$('#se2').innerHTML=ethN<0.0001?'<a class="lime" href="bridge.html">Low — bridge ETH →</a>':M.usd(ethN*(M.eth?.p||0));
+  render();activity(me,id);loans(me,id);points(me,id);
+}
+function render(){
+  if(!M.$('#hold'))return;const total=H.reduce((s,h)=>s+h.bal*h.t.p,0);
+  const d24=H.reduce((s,h)=>s+(h.t.c!=null?h.bal*h.t.p*(h.t.c/100)/(1+h.t.c/100):0),0);
+  M.$('#sv').textContent=M.usd(total);M.$('#sd').textContent=(d24>=0?'+':'')+M.usd(d24)+' today';M.$('#sd').className=M.cls(d24);
+  M.$('#hold').innerHTML=H.length?H.map(({t,bal})=>`<tr class="rowlink" onclick="location.href='trade.html?s=${encodeURIComponent(t.s)}'"><td><div class="asset">${M.tk(t.s)}<div>${M.esc(t.s)}<small>${M.esc(t.n)}</small></div></div></td><td class="num">${M.usd(t.p)}</td><td class="num ${M.cls(t.c)}">${M.pct(t.c)}</td><td class="num">${M.amt(bal)}</td><td class="num">${M.usd(bal*t.p)}</td><td class="num">${t.s!=='USDG'&&t.s!=='ETH'?`<a class="btn btn-ghost btn-sm" href="trade.html?s=${encodeURIComponent(t.s)}" onclick="event.stopPropagation()">Trade</a>`:''}</td></tr>`).join('')
+    :`<tr><td colspan="6" class="muted" style="text-align:center;padding:30px">No tokens on Robinhood Chain yet. <a class="lime" href="bridge.html">Deposit funds →</a></td></tr>`;
+  M.$('#otherT').innerHTML=other.length?`<details style="margin-top:12px"><summary class="muted" style="cursor:pointer;font-size:13px">${other.length} other token${other.length>1?'s':''} without a price</summary>${other.map(o=>`<div class="kv">${M.esc(o.symbol||'?')}<b>${M.amt(o.bal)}</b></div>`).join('')}</details>`:'';
+  const parts=H.map(h=>[h.t.s,h.bal*h.t.p,h.t.col]).filter(p=>p[1]>0);
+  M.$('#alloc').innerHTML=parts.map(([s,x,c])=>`<span title="${M.esc(s)}" style="flex:${x};background:${c}"></span>`).join('');
+  M.$('#legend').innerHTML=parts.length?parts.slice(0,8).map(([s,x,c])=>`<div><i style="background:${c}"></i>${M.esc(s)}<span>${(x/total*100).toFixed(1)}%</span></div>`).join(''):'<p class="muted" style="font-size:13px">Nothing to show yet.</p>';
+}
+async function activity(me,id){const w3=await M.w3p;const a=await w3.activity(me);if(id!==run||!M.$('#act'))return;
+  M.$('#act').innerHTML=a.length?a.slice(0,7).map(x=>{const n=x.value?Number(w3.fmtUnits(BigInt(x.value),x.decimals)):0;
+    return `<a class="list-row" target="_blank" rel="noopener" href="https://robinhoodchain.blockscout.com/tx/${x.hash}"><span class="ic">${M.icon(x.dir==='in'?'in':'out')}</span><div class="grow">${x.dir==='in'?'Received':'Sent'} ${M.amt(n)} ${M.esc(x.symbol||'')}<small>${x.time?M.ago(x.time):''}${x.method?' · '+M.esc(x.method):''}</small></div></a>`}).join('')
+    :'<p class="muted" style="font-size:14px">No token activity yet.</p>'}
+async function loans(me,id){const w3=await M.w3p;try{const ms=await w3.morphoMarkets();let tot=0;
+  await Promise.all(ms.map(async m=>{try{const p=await w3.morphoPosition(m,me);if(p&&p.borrow>0n)tot+=Number(w3.fmtUnits(p.borrow,m.loan.decimals))}catch(e){}}));
+  if(id===run&&M.$('#sb'))M.$('#sb').textContent=M.usd(tot)}catch(e){if(M.$('#sb'))M.$('#sb').textContent='—'}}
+async function points(me,id){const w3=await M.w3p;try{const tr=await w3.transfers({wallet:me,fromTimestamp:M.seasonStart()});const vol=tr.filter(x=>x.status==='DONE').reduce((s,x)=>s+(+x.sending?.amountUSD||0),0);
+  if(id===run&&M.$('#sp'))M.$('#sp').textContent=M.num(M.points(vol),0)}catch(e){if(M.$('#sp'))M.$('#sp').textContent='—'}}
+M.wallet.on(shell);shell();M.onTick(()=>{H=H.map(h=>({...h,t:M.bySym(h.t.s)||h.t}));render()});
+</script>
+</body>
+</html>

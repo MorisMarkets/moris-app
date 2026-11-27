@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Docs — MORIS</title>
+<meta name="description" content="How MORIS works: wallets, trading, bridging, baskets, borrowing, fees and network details.">
+<meta name="theme-color" content="#08080a">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MORIS">
+<meta property="og:title" content="Docs — MORIS">
+<meta property="og:description" content="How MORIS works: wallets, trading, bridging, baskets, borrowing, fees and network details.">
+<meta property="og:image" content="assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css?v=22">
+<style>
+.docs{display:grid;grid-template-columns:230px minmax(0,1fr);gap:60px;padding-top:50px}
+.toc{position:sticky;top:96px;align-self:start;display:flex;flex-direction:column;gap:2px}
+.toc .label{margin:16px 0 6px 10px}.toc .label:first-child{margin-top:0}
+.toc a{padding:7px 10px;border-radius:9px;font-size:14px;color:var(--ink-2);border-left:2px solid transparent}
+.toc a:hover{color:var(--ink)}
+.toc a.on{color:var(--ink);background:rgba(255,248,242,.05);border-left-color:var(--lime)}
+.doc h1{font-size:clamp(40px,5vw,60px);letter-spacing:-.045em;line-height:1;font-weight:600;margin:12px 0 14px}
+.doc section{padding:34px 0;border-top:1px solid var(--line);scroll-margin-top:90px}
+.doc section:first-of-type{border-top:0;padding-top:0}
+.doc h2{font-size:28px;letter-spacing:-.03em;font-weight:600;margin-bottom:12px}
+.doc h3{font-size:18px;margin:20px 0 8px}
+.doc p,.doc li{color:var(--ink-2);max-width:700px}
+.doc p+p{margin-top:12px}
+.doc ol,.doc ul{padding-left:20px;display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.doc code{font-family:var(--mono);font-size:13px;background:var(--panel-2);border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--ink)}
+.doc pre{background:#0b0b0c;border:1px solid var(--line);border-radius:16px;padding:18px;font-family:var(--mono);font-size:13px;color:var(--ink-2);overflow:auto;margin-top:14px;line-height:1.7;position:relative}
+.doc pre .c{color:var(--ink-3)}.doc pre .k{color:var(--lime)}
+.cp{position:absolute;top:10px;right:10px}
+.callout{display:flex;gap:12px;padding:14px 16px;border-radius:14px;border:1px solid rgba(212,255,90,.3);background:rgba(212,255,90,.05);margin-top:14px;font-size:14px;color:var(--ink-2);max-width:700px}
+.callout.warn{border-color:rgba(255,179,138,.35);background:rgba(255,179,138,.06)}
+.ftbl{width:100%;max-width:700px;border-collapse:collapse;margin-top:14px;font-size:14px}
+.ftbl td,.ftbl th{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left}
+.ftbl th{font-family:var(--mono);font-size:11px;color:var(--ink-3);font-weight:400;text-transform:uppercase;letter-spacing:.06em}
+.ftbl td:last-child{font-family:var(--mono);text-align:right;word-break:break-all}
+.doc{min-width:0}
+.ep{display:inline-block;font-family:var(--mono);font-size:11px;padding:2px 7px;border-radius:6px;background:var(--lime);color:#111;margin-right:8px;font-weight:600}
+@media (max-width:900px){.docs{grid-template-columns:minmax(0,1fr);gap:20px}.toc{position:static;flex-direction:row;flex-wrap:wrap;gap:6px}.toc .label{display:none}.toc a{border:1px solid var(--line);border-radius:999px;font-size:13px}}
+</style>
+</head>
+<body>
+<div class="wrap docs">
+  <nav class="toc" id="toc">
+    <span class="label">Start</span><a href="#intro">Introduction</a><a href="#start">Getting started</a><a href="#bridge">Bridging funds</a>
+    <span class="label">Using MORIS</span><a href="#trade">Trading stock tokens</a><a href="#baskets">Baskets</a><a href="#borrow">Borrowing</a><a href="#earn">Earn</a><a href="#history">History</a><a href="#points">MORIS Points</a>
+    <span class="label">Reference</span><a href="#fees">Fees</a><a href="#built">Built on</a><a href="#network">Network details</a><a href="#security">Security</a>
+  </nav>
+  <article class="doc">
+    <section id="intro"><span class="label l">Documentation</span><h1>MORIS docs</h1>
+      <p>MORIS is a web platform for trading stock tokens on Robinhood Chain, an Ethereum Layer 2 built on Arbitrum technology. Everything runs in your browser: there is nothing to download and no account to create.</p>
+      <p>You keep custody of your assets at all times. Every trade, bridge and loan is signed by your own wallet and settles onchain.</p></section>
+    <section id="start"><h2>Getting started</h2>
+      <ol><li>Open <a href="app.html" class="lime">MORIS</a> in a browser with a wallet extension such as Rabby, MetaMask or Coinbase Wallet.</li><li>Click <b>Connect wallet</b>. MORIS asks your wallet to add and switch to Robinhood Chain automatically.</li><li>Bridge in <b>USDG</b> (the main stablecoin on Robinhood Chain) and a little <b>ETH</b> for gas from another network.</li><li>Pick a stock token from <a href="markets.html" class="lime">Markets</a> and place your first trade.</li></ol>
+      <div class="callout">✦ <span>No sign-up, no waitlist. Gas on Robinhood Chain is paid in ETH and usually costs a fraction of a cent.</span></div></section>
+    <section id="bridge"><h2>Bridging funds</h2>
+      <p>The <a href="bridge.html" class="lime">Bridge</a> moves funds between Robinhood Chain and the EVM networks supported by LI.FI — including Ethereum, Base, Arbitrum, Optimism, BNB Chain and Polygon — in both directions.</p>
+      <p>MORIS asks LI.FI for every available route (for example LI.FI Intents, Across, Relay and Layerswap) and ranks them by what you receive after fees. Each transfer is tracked until it arrives; if a route fails, funds are refunded on the source chain by the bridge provider.</p></section>
+    <section id="trade"><h2>Trading stock tokens</h2>
+      <p>Stock tokens track the price of an underlying share or ETF and trade onchain 24 hours a day, 7 days a week. You can pay with USDG or ETH and sell back to either.</p>
+      <h3>How an order works</h3><ul><li>MORIS requests a quote from LI.FI, which compares DEX aggregators on Robinhood Chain (such as KyberSwap, Velora/Paraswap and OpenOcean).</li><li>You see the estimated amount, the minimum you'll receive, fees and price impact before signing.</li><li>If needed, your wallet first asks to approve the exact amount you're spending, then to confirm the swap.</li></ul>
+      <h3>Slippage</h3><p>Choose 0.5%, 1% or 2%. If the price moves more than that before your trade lands, the transaction reverts and you keep your funds (minus gas).</p>
+      <div class="callout warn">⚠ <span>Holding a stock token is not the same as holding the share directly. Availability depends on your jurisdiction. Read the <a href="legal.html#risk" class="lime">risk disclosure</a>.</span></div></section>
+    <section id="baskets"><h2>Baskets</h2>
+      <p>A basket splits your USDG across several stock tokens in set weights. You approve USDG once, then confirm one swap per holding. Every token lands directly in your wallet — a basket is not a fund and has no management fee.</p></section>
+    <section id="borrow"><h2>Borrowing</h2>
+      <p>MORIS connects to <b>Morpho Blue</b> markets on Robinhood Chain. Deposit a stock token as collateral and borrow USDG against it, so you keep your position while unlocking cash.</p>
+      <table class="ftbl"><tr><th>Parameter</th><th>Value</th></tr><tr><td>Liquidation LTV (LLTV)</td><td>Set per market (e.g. 62.5%, 77%)</td></tr><tr><td>MORIS borrow limit</td><td>90% of LLTV</td></tr><tr><td>Borrow APY</td><td>Variable, set by the market</td></tr><tr><td>Price source</td><td>The market's onchain oracle</td></tr></table>
+      <p style="margin-top:14px">Your <b>health</b> is your borrowing limit divided by your debt. At 1.0 your position can be liquidated. MORIS blocks borrows and withdrawals that would take you above 90% of the limit.</p></section>
+    <section id="earn"><h2>Earn</h2>
+      <p>The <a href="earn.html" class="lime">Earn</a> page lets you deposit USDG into curated Morpho vaults on Robinhood Chain, such as Steakhouse USDG. Vaults lend your USDG to Morpho markets chosen by the curator and pass the interest back to you, minus the curator's performance fee.</p>
+      <p>Yield is variable and not guaranteed. You can withdraw whenever the vault has enough liquidity. MORIS checks that a vault really holds USDG before asking you to approve anything.</p></section>
+    <section id="history"><h2>History</h2>
+      <p>The <a href="history.html" class="lime">History</a> page lists your swaps and bridges routed through MORIS, plus your Morpho loan and Earn transactions, with an export to CSV for your records.</p></section>
+    <section id="liquidation"><h2>Liquidation alerts</h2>
+      <p>When your wallet is connected, MORIS checks your Morpho loans every minute. If any loan's health falls below 1.3, a warning appears at the top of every page with a link to add collateral or repay.</p></section>
+    <section id="points"><h2>MORIS Points</h2>
+      <p>You earn 10 points for every $100 of completed trades and bridges routed through MORIS. Points are calculated from LI.FI transfer records tagged with the MORIS integrator ID. Seasons last 12 weeks. Points have no cash value.</p></section>
+    <section id="fees"><h2>Fees</h2>
+      <table class="ftbl"><tr><th>Action</th><th>Fee</th></tr><tr><td>Trading & baskets</td><td>LI.FI routing fee, shown in quote</td></tr><tr><td>Bridging</td><td>Bridge provider fee, shown per route</td></tr><tr><td>Borrowing</td><td>Morpho interest only</td></tr><tr><td>Network gas</td><td>Paid in ETH to the network</td></tr><tr><td>MORIS fee</td><td>0% (operator may enable a small routing fee, always shown in the quote)</td></tr></table>
+      <p style="margin-top:14px">Every fee is shown before you sign.</p></section>
+    <section id="built"><h2>Built on</h2>
+      <p>MORIS is a non-custodial interface. It uses free, public infrastructure:</p>
+      <table class="ftbl"><tr><th>Service</th><th>Used for</th></tr><tr><td>LI.FI API</td><td>Swaps, bridges, prices</td></tr><tr><td>Morpho Blue</td><td>Borrowing</td></tr><tr><td>GeckoTerminal</td><td>Charts, 24h change, trades</td></tr><tr><td>Blockscout</td><td>Balances & activity</td></tr><tr><td>Robinhood Chain RPC</td><td>Reads & confirmations</td></tr></table>
+      <p style="margin-top:14px">The website source code is public on GitHub for transparency: <a class="lime" href="https://github.com/MorisMarkets/moris-web" target="_blank" rel="noopener">github.com/MorisMarkets/moris-web ↗</a>. Every change is visible in its history.</p></section>
+    <section id="network"><h2>Network details</h2>
+      <table class="ftbl"><tr><th>Field</th><th>Value</th></tr><tr><td>Network name</td><td>Robinhood Chain</td></tr><tr><td>Chain ID</td><td>4663</td></tr><tr><td>Currency</td><td>ETH</td></tr><tr><td>RPC</td><td>rpc.mainnet.chain.robinhood.com (+ dRPC, PublicNode fallbacks)</td></tr><tr><td>Explorer</td><td>robinhoodchain.blockscout.com</td></tr><tr><td>USDG</td><td>0x5fc5…d168</td></tr><tr><td>Morpho Blue</td><td>0x9D53…1010</td></tr></table>
+<pre><button class="btn btn-ghost btn-sm cp">Copy</button><span class="c"># Full addresses</span>
+USDG         0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168
+Morpho Blue  0x9D53d5E3bd5E8d4Cbfa6DB1ca238AEA02E651010</pre></section>
+    <section id="security"><h2>Security</h2>
+      <ul><li>MORIS never holds your funds or your private keys.</li><li>Token approvals are for the exact amount of each action, never unlimited.</li><li>Every swap and bridge transaction is checked before signing: it must go to the LI.FI router, on the right network, paying out only to your own wallet. Anything else is refused.</li><li>Trades with very high price impact need an extra confirmation.</li><li>Only connect from the official MORIS domain, and never share your seed phrase — MORIS will never ask for it.</li></ul></section>
+  </article>
+</div>
+<script src="assets/config.js?v=22"></script>
+<script src="assets/shell.js?v=22"></script>
+<script>
+MORIS.siteShell('Docs');
+const links=MORIS.$$('#toc a'),secs=links.map(a=>document.querySelector(a.getAttribute('href')));
+addEventListener('scroll',()=>{let i=0;secs.forEach((s,k)=>{if(s.getBoundingClientRect().top<140)i=k});links.forEach((a,k)=>a.classList.toggle('on',k===i))},{passive:true});
+links[0].classList.add('on');
+MORIS.$$('.cp').forEach(b=>b.onclick=()=>{const t=b.parentNode.innerText.replace(/^Copy\s*/,'');try{navigator.clipboard.writeText(t)}catch(e){}MORIS.toast('Copied to clipboard')});
+</script>
+</body>
+</html>

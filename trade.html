@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trade — MORIS</title>
+<meta name="description" content="Buy and sell stock tokens on Robinhood Chain with the best route from every DEX aggregator.">
+<meta name="theme-color" content="#08080a">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MORIS">
+<meta property="og:title" content="Trade — MORIS">
+<meta property="og:description" content="Buy and sell stock tokens on Robinhood Chain with the best route from every DEX aggregator.">
+<meta property="og:image" content="assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css?v=22">
+<style>
+.thead{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+.thead .tk{width:44px;height:44px;border-radius:14px;font-size:13px}
+.thead h1{font-size:26px;letter-spacing:-.03em;line-height:1.1}
+.thead .px{font-size:30px;font-weight:600;letter-spacing:-.03em;margin-left:8px}
+.thead .stats{display:flex;gap:26px;margin-left:auto;flex-wrap:wrap}
+.thead .stats div{font-size:13px}.thead .stats small{display:block;color:var(--ink-3);font-size:11px;font-family:var(--mono);text-transform:uppercase;letter-spacing:.06em}
+.tgrid{display:grid;grid-template-columns:minmax(0,1fr) 280px 340px;gap:16px;align-items:start}
+.cwrap{position:relative;height:400px}
+#cv{width:100%;height:100%;display:block}
+.cmsg{position:absolute;inset:0;display:grid;place-items:center;color:var(--ink-3);font-size:14px;text-align:center;padding:20px}
+.trades .r{display:grid;grid-template-columns:52px 1fr auto;gap:8px;font-family:var(--mono);font-size:12px;padding:6px 0;border-top:1px solid var(--line)}
+.trades .r:first-child{border-top:0}
+.trades a:hover{color:var(--lime)}
+.order .tabs{width:100%;display:flex}.order .tabs button{flex:1}
+.pcts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0 12px}
+.pcts button{padding:6px;border-radius:8px;border:1px solid var(--line);font-size:12px;font-family:var(--mono);color:var(--ink-2)}
+.pcts button:hover{border-color:var(--line-2);color:var(--ink)}
+.tok-switch{position:relative}
+.tok-list{position:absolute;top:calc(100% + 8px);left:0;width:320px;max-height:420px;overflow:auto;background:var(--panel-2);border:1px solid var(--line-2);border-radius:16px;padding:6px;display:none;z-index:20;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.tok-list.open{display:block}
+.tok-list input{width:100%;background:var(--panel-3);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:6px;outline:none;font-size:14px}
+.tok-list a{display:flex;align-items:center;gap:10px;padding:8px;border-radius:10px;font-size:14px}
+.tok-list a:hover{background:rgba(255,248,242,.06)}
+.tok-list a span:last-child{margin-left:auto;font-family:var(--mono);font-size:12px}
+.slip{display:flex;gap:6px;align-items:center}
+.slip button{padding:3px 8px;border-radius:7px;border:1px solid var(--line);font-family:var(--mono);font-size:11px;color:var(--ink-2)}
+.slip button.on{border-color:var(--lime);color:var(--lime)}
+.qbox{min-height:20px}
+.addr{font-family:var(--mono);font-size:12px;word-break:break-all}
+@media (max-width:1300px){.tgrid{grid-template-columns:minmax(0,1fr) 340px}.midcol{grid-column:1/-1;display:grid !important;grid-template-columns:1fr 1fr;gap:16px}}
+@media (max-width:900px){.tgrid{grid-template-columns:minmax(0,1fr)}.midcol{grid-template-columns:minmax(0,1fr) !important}.thead .stats{margin-left:0}.cwrap{height:300px}.order{order:-1}}
+</style>
+</head>
+<body>
+<main id="main">
+  <div class="thead">
+    <div class="tok-switch"><button class="asset" id="tokBtn" style="text-align:left"></button><div class="tok-list" id="tokList"><input id="tokQ" placeholder="Search tokens"><div id="tokItems"></div></div></div>
+    <span class="px" id="px">—</span><span class="mono" id="chg"></span>
+    <div class="stats" id="stats"></div>
+  </div>
+  <div class="tgrid">
+    <div class="grid">
+      <div class="card" style="padding:16px 16px 10px">
+        <div class="card-h" style="margin-bottom:8px"><div class="tabs" id="tf"></div><span class="label" id="ohlc"></span></div>
+        <div class="cwrap"><canvas id="cv"></canvas><div class="cmsg" id="cmsg">Loading chart…</div></div>
+      </div>
+      <div class="card"><h3 style="margin-bottom:8px" id="aboutT">About</h3><p class="muted" id="about"></p>
+        <div class="grid g4" style="margin-top:16px" id="facts"></div></div>
+    </div>
+    <div class="grid midcol">
+      <div class="card trades" style="padding:16px"><div class="card-h" style="margin-bottom:8px"><h3>Recent trades</h3><span class="label">Live</span></div><div id="trades"></div></div>
+      <div class="card" style="padding:16px"><h3 style="margin-bottom:8px">Pool</h3><div id="pool"></div></div>
+    </div>
+    <div class="card order">
+      <div class="tabs lime" id="side"><button class="on">Buy</button><button>Sell</button></div>
+      <div class="field" style="margin-top:14px"><div class="label"><span id="payL">You pay</span><span id="balL" style="cursor:pointer">Balance —</span></div>
+        <div class="row"><input id="amt" inputmode="decimal" placeholder="0.00" autocomplete="off"><select class="sel" id="payT"></select></div></div>
+      <div class="pcts"></div>
+      <div class="field"><div class="label"><span>You receive (estimated)</span><span id="recvBal"></span></div><div class="row"><input id="recv" readonly placeholder="0.0000"><span class="pill" id="recvT"></span></div></div>
+      <div style="margin:12px 0" class="qbox" id="qinfo"></div>
+      <div class="kv">Max slippage<span class="slip" id="slip"><button>0.5%</button><button class="on">1%</button><button>2%</button></span></div>
+      <div id="warn" style="margin:10px 0 0"></div>
+      <button class="btn btn-lime btn-block btn-lg" id="go" style="margin-top:12px">Connect wallet</button>
+      <p class="muted" style="font-size:12px;margin-top:10px;text-align:center">Best route via LI.FI. Settles onchain on Robinhood Chain — you keep custody.</p>
+    </div>
+  </div>
+</main>
+<script src="assets/config.js?v=22"></script>
+<script src="assets/shell.js?v=22"></script>
+<script>
+const M=MORIS;M.appShell('trade');
+let T,side='Buy',tf='1H',slip=M.cfg.defaultSlippage,impact=0,impactOk=false,refT=null,cdT=null,payWith='USDG',Q=null,qTime=0,ctrl=null,candles=[],bals={};
+const TF={'15m':['minute',15],'1H':['hour',1],'4H':['hour',4],'1D':['day',1]};
+M.$('#tf').innerHTML=Object.keys(TF).map(x=>`<button class="${x===tf?'on':''}">${x}</button>`).join('');
+M.$('.pcts').innerHTML=['25%','50%','75%','Max'].map(x=>`<button>${x}</button>`).join('');
+M.$('#trades').innerHTML=M.loading(5);
+const gecko=(p,ttl)=>M.gecko(p,ttl);
+
+M.ready.then(init);
+function init(){
+  T=M.bySym(M.param('s')||'NVDA')||M.bySym('NVDA')||M.stocks()[0];if(!T)return;
+  document.title=T.s+' — Trade — MORIS';
+  if(T.s==='USDG')payWith='ETH';
+  // token switcher
+  const items=q=>M.tokens.filter(t=>t.s!=='USDG'&&(!q||t.s.toLowerCase().includes(q)||t.n.toLowerCase().includes(q))).slice(0,60).map(t=>`<a href="trade.html?s=${encodeURIComponent(t.s)}">${M.tk(t.s,1)}<span>${M.esc(t.s)} <span class="muted" style="font-size:12px">${M.esc(t.n)}</span></span><span>${M.usd(t.p)}</span></a>`).join('');
+  M.$('#tokItems').innerHTML=items('');M.$('#tokQ').oninput=e=>M.$('#tokItems').innerHTML=items(e.target.value.trim().toLowerCase());
+  M.$('#tokBtn').onclick=e=>{e.stopPropagation();M.$('#tokList').classList.toggle('open');M.$('#tokQ').focus()};
+  M.$('#tokList').onclick=e=>e.stopPropagation();document.addEventListener('click',()=>M.$('#tokList').classList.remove('open'));
+  M.$('#tokBtn').innerHTML=`${M.tk(T.s)}<div><h1>${M.esc(T.s)} <span style="font-size:14px;color:var(--ink-3)">▾</span></h1><small>${M.esc(T.n)} · ${T.kind==='stock'?'Stock token':'Token'}</small></div>`;
+  M.$('#aboutT').textContent='About '+T.s;
+  M.$('#about').innerHTML=T.kind==='stock'?`The ${M.esc(T.s)} stock token tracks the price of ${M.esc(T.n)} and trades 24/7 onchain on Robinhood Chain. Holding a stock token is not the same as holding the share directly — read the <a class="lime" href="legal.html#risk">risk disclosure</a> before trading.`:`${M.esc(T.n)} on Robinhood Chain.`;
+  M.$('#facts').innerHTML=[['Sector',T.sec],['Trading','24/7'],['Decimals',T.dec],['Contract',`<a class="lime addr" target="_blank" rel="noopener" href="${T.addr==='0x0000000000000000000000000000000000000000'?M.w3?.EXPLORER||'https://robinhoodchain.blockscout.com':'https://robinhoodchain.blockscout.com/token/'+T.addr}">${T.addr==='0x0000000000000000000000000000000000000000'?'Native ETH':M.short(T.addr)} ↗</a>`]].map(([a,b])=>`<div><span class="label">${a}</span><div style="margin-top:4px;font-weight:600">${b}</div></div>`).join('');
+  M.$$('#tf button').forEach(b=>b.onclick=()=>{tf=b.textContent;M.$$('#tf button').forEach(z=>z.classList.toggle('on',z===b));loadChart()});
+  M.$$('#side button').forEach(b=>b.onclick=()=>{side=b.textContent;M.$$('#side button').forEach(z=>z.classList.toggle('on',z===b));sideUI()});
+  M.$$('#slip button').forEach(b=>b.classList.toggle('on',parseFloat(b.textContent)/100===slip));
+  M.$$('#slip button').forEach(b=>b.onclick=()=>{slip=parseFloat(b.textContent)/100;M.$$('#slip button').forEach(z=>z.classList.toggle('on',z===b));requote()});
+  M.$('#payT').onchange=()=>{payWith=M.$('#payT').value;M.$('#amt').value='';sideUI()};
+  M.$$('.pcts button').forEach((b,i)=>b.onclick=()=>{const t=fromTok();let have=bals[t.addr]??0;if(t.addr===ZERO&&i===3)have=Math.max(0,have-0.0005);M.$('#amt').value=have?String(+(have*[.25,.5,.75,1][i]).toFixed(Math.min(t.dec,8))):'';requote()});
+  M.$('#balL').onclick=()=>M.$$('.pcts button')[3].click();
+  M.$('#amt').oninput=()=>{M.$('#amt').value=M.$('#amt').value.replace(/[^0-9.]/g,'').replace(/(\..*)\./g,'$1');requote()};
+  M.$('#go').onclick=go;
+  header();sideUI();loadChart();loadTrades();setInterval(loadTrades,30000);
+  M.wallet.on(()=>{loadBalances();updateBtn()});loadBalances();
+  M.onTick(()=>{const had=!!T.pool;T=M.bySym(T.s)||T;header();if(!had&&T.pool){loadChart();loadTrades()}});
+  addEventListener('resize',()=>candles.length&&draw());
+}
+const ZERO='0x0000000000000000000000000000000000000000';
+const fromTok=()=>side==='Buy'?M.bySym(payWith):T;
+const toTok=()=>side==='Buy'?T:M.bySym(payWith);
+function header(){M.$('#px').textContent=M.usd(T.p);M.$('#chg').textContent=M.pct(T.c)+' 24h';M.$('#chg').className='mono '+M.cls(T.c);
+  M.$('#stats').innerHTML=[['1h',`<span class="${M.cls(T.c1)}">${M.pct(T.c1)}</span>`],['Volume 24h',M.big(T.v)],['Liquidity',M.big(T.liq)],['Price source','LI.FI']].map(([a,b])=>`<div><small>${a}</small>${b}</div>`).join('');
+  M.$('#pool').innerHTML=T.pool?`<div class="kv">Pair<b>${M.esc(T.poolName||'—')}</b></div><div class="kv">Liquidity<b>${M.big(T.liq)}</b></div><div class="kv">Volume 24h<b>${M.big(T.v)}</b></div><a class="btn btn-ghost btn-sm btn-block" style="margin-top:10px" target="_blank" rel="noopener" href="https://www.geckoterminal.com/robinhood/pools/${T.pool}">View on GeckoTerminal ↗</a>`:'<p class="muted" style="font-size:14px">No indexed pool yet. Trades still route through the best available liquidity.</p>'}
+function sideUI(){
+  const opts=['USDG','ETH'].filter(s=>s!==T.s);if(!opts.includes(payWith))payWith=opts[0];
+  M.$('#payT').innerHTML=side==='Buy'?opts.map(s=>`<option ${s===payWith?'selected':''}>${s}</option>`).join(''):`<option>${M.esc(T.s)}</option>`;
+  M.$('#payT').disabled=side!=='Buy';
+  M.$('#recvT').innerHTML=side==='Buy'?M.esc(T.s):`<select class="sel" id="rcvSel" style="padding:4px 26px 4px 8px">${opts.map(s=>`<option ${s===payWith?'selected':''}>${s}</option>`).join('')}</select>`;
+  if(M.$('#rcvSel'))M.$('#rcvSel').onchange=e=>{payWith=e.target.value;requote()};
+  M.$('#amt').value='';Q=null;M.$('#recv').value='';M.$('#qinfo').innerHTML='';showBal();updateBtn();
+}
+async function loadBalances(){if(!M.wallet.addr){bals={};showBal();return}
+  const w3=await M.w3p;const toks=[T,M.bySym('USDG'),M.bySym('ETH')].filter(Boolean);
+  await Promise.all(toks.map(async t=>{try{bals[t.addr]=Number(w3.fmtUnits(await w3.balanceOf(t.addr,M.wallet.addr),t.dec))}catch(e){}}));showBal();updateBtn()}
+function showBal(){const f=fromTok(),t=toTok();
+  M.$('#balL').textContent=M.wallet.addr&&f?'Balance '+M.amt(bals[f.addr]??0)+' '+f.s:'Balance —';
+  M.$('#recvBal').textContent=M.wallet.addr&&t?'Balance '+M.amt(bals[t.addr]??0):''}
+/* quotes */
+const requote=M.debounce(getQuote,550);
+async function getQuote(){
+  clearTimeout(refT);clearInterval(cdT);impactOk=false;impact=0;M.$('#warn').innerHTML='';
+  const a=parseFloat(M.$('#amt').value);Q=null;M.$('#recv').value='';
+  if(!a){M.$('#qinfo').innerHTML='';updateBtn();return}
+  const f=fromTok(),t=toTok();const w3=await M.w3p;
+  M.$('#qinfo').innerHTML='<div class="muted" style="font-size:13px">Finding the best route…</div>';updateBtn('Finding route…');
+  ctrl?.abort();ctrl=new AbortController();
+  try{
+    const q=await w3.quote({fromToken:f.addr,toToken:t.addr,fromAmount:w3.parseUnits(M.$('#amt').value,f.dec),fromAddress:M.wallet.addr,slippage:slip,signal:ctrl.signal});
+    Q=q;qTime=Date.now();
+    const out=Number(w3.fmtUnits(BigInt(q.estimate.toAmount),t.dec)),min=Number(w3.fmtUnits(BigInt(q.estimate.toAmountMin),t.dec));
+    const fu=+q.estimate.fromAmountUSD||0,tu=+q.estimate.toAmountUSD||0;impact=fu?Math.max(0,(fu-tu)/fu*100):0;
+    const fees=(q.estimate.feeCosts||[]).reduce((s,x)=>s+(+x.amountUSD||0),0),gas=(q.estimate.gasCosts||[]).reduce((s,x)=>s+(+x.amountUSD||0),0);
+    M.$('#recv').value=M.amt(out);
+    M.$('#qinfo').innerHTML=`<div class="kv">Rate<b>1 ${M.esc(t.s)} = ${M.amt(a/out)} ${M.esc(f.s)}</b></div><div class="kv">Route<b>${M.esc(q.toolDetails?.name||q.tool)}</b></div>
+      <div class="kv">Minimum received<b>${M.amt(min)} ${M.esc(t.s)}</b></div><div class="kv">Value<b>${M.usd(fu)} → ${M.usd(tu)}</b></div>
+      <div class="kv">Fees<b>${M.usd(fees)} + gas ${M.usd(gas)}</b></div><div class="kv">Price impact<b class="${impact>M.cfg.priceImpactWarn?'dn':''}">${impact.toFixed(2)}%</b></div><div class="qref" id="qref"></div>`;
+    let left=20;const tickRef=()=>{const el=M.$('#qref');if(el)el.textContent=`Quote refreshes in ${left}s`;left--};tickRef();cdT=setInterval(tickRef,1000);
+    refT=setTimeout(()=>{if(!M.$('#modalBg.open'))getQuote();else clearInterval(cdT)},20000);
+    M.$('#warn').innerHTML=impact>M.cfg.priceImpactBlock?`<label class="callout bad" style="cursor:pointer"><input type="checkbox" id="impOk" style="accent-color:var(--rose)"> Price impact is ${impact.toFixed(1)}% — you could lose a large part of this trade. Tick to confirm you understand.</label>`:impact>M.cfg.priceImpactWarn?`<div class="callout warn">High price impact (${impact.toFixed(1)}%). Consider a smaller amount.</div>`:'';
+    if(M.$('#impOk'))M.$('#impOk').onchange=e=>{impactOk=e.target.checked;updateBtn()};
+  }catch(e){if(e.name==='AbortError')return;M.$('#qinfo').innerHTML=`<div class="callout bad">${M.esc(w3.friendlyError(e))}</div>`}
+  updateBtn();
+}
+function updateBtn(label){const b=M.$('#go');
+  if(!M.wallet.addr){b.textContent='Connect wallet';b.disabled=false;return}
+  const a=parseFloat(M.$('#amt').value)||0,f=fromTok();
+  if(label){b.textContent=label;b.disabled=true;return}
+  if(!a){b.textContent='Enter an amount';b.disabled=true;return}
+  if(a>(bals[f.addr]??0)){b.textContent='Insufficient '+f.s;b.disabled=true;return}
+  if(!Q){b.textContent='No route';b.disabled=true;return}
+  if(impact>M.cfg.priceImpactBlock&&!impactOk){b.textContent='Confirm price impact first';b.disabled=true;return}
+  if((bals[ZERO]??0)<0.00002&&f.addr!==ZERO){b.textContent='Need ETH for gas';b.disabled=true;M.$('#warn').innerHTML='<div class="callout warn">You need a little ETH on Robinhood Chain for gas. <a class="lime" href="bridge.html">Bridge ETH →</a></div>';return}
+  b.textContent=`${side} ${T.s}`;b.disabled=false}
+async function go(){
+  if(!M.wallet.addr)return M.connect();
+  if(!Q)return;
+  if(Date.now()-qTime>30000){await getQuote();if(!Q)return}
+  const w3=await M.w3p,f=fromTok(),t=toTok(),needApprove=f.addr!==ZERO;
+  const steps=[...(needApprove?[`Approve ${f.s}`]:[]),`Confirm ${side.toLowerCase()} in wallet`,'Wait for confirmation'];
+  const pr=M.progress(`${side} ${T.s}`,steps);let k=0;
+  try{
+    const hash=await w3.executeQuote(Q,(s)=>{if(s==='approve')pr.active(0,'Exact amount only');if(s==='sign'){k=needApprove?1:0;pr.active(k,'Check your wallet')}});
+    pr.active(steps.length-1);
+    pr.done(`${side==='Buy'?'Bought':'Sold'} ${T.s} — confirmed on Robinhood Chain`,w3.explorerTx(hash));
+    M.toast(`${side==='Buy'?'Bought':'Sold'} ${T.s}`,{link:w3.explorerTx(hash)});
+    M.$('#amt').value='';Q=null;M.$('#recv').value='';M.$('#qinfo').innerHTML='';setTimeout(loadBalances,1500);setTimeout(loadTrades,4000);
+  }catch(e){pr.fail(e)}
+}
+/* chart */
+async function loadChart(){
+  const msg=M.$('#cmsg');if(!T.pool){msg.textContent='No price chart yet for this token.';msg.style.display='grid';candles=[];clear();return}
+  msg.textContent='Loading chart…';msg.style.display='grid';
+  try{const [unit,agg]=TF[tf];const tokParam=T.addr===ZERO?'base':T.addr;
+    const d=await gecko(`pools/${T.pool}/ohlcv/${unit}?aggregate=${agg}&limit=120&currency=usd&token=${tokParam}`);
+    candles=(d.data?.attributes?.ohlcv_list||[]).slice().reverse().map(([ts,o,h,l,c,v])=>({ts,o,h,l,c,v}));
+    if(!candles.length)throw new Error('No trades in this timeframe yet.');msg.style.display='none';draw();
+  }catch(e){msg.textContent=e.message;msg.style.display='grid';candles=[];clear()}
+}
+function clear(){const cv=M.$('#cv');cv.getContext('2d').clearRect(0,0,cv.width,cv.height)}
+function draw(hi){const cv=M.$('#cv'),d=Math.min(devicePixelRatio,2),W=cv.clientWidth,H=cv.clientHeight;cv.width=W*d;cv.height=H*d;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);
+  const pad=62,ch=H*.8,vh=H*.15;const mn=Math.min(...candles.map(c=>c.l)),mx=Math.max(...candles.map(c=>c.h)),vmax=Math.max(...candles.map(c=>c.v))||1;const y=v=>8+(mx-v)/((mx-mn)||1)*(ch-16);const cw=(W-pad)/candles.length;
+  x.font='11px JetBrains Mono';x.fillStyle='rgba(255,248,242,.4)';x.strokeStyle='rgba(255,248,242,.06)';
+  for(let i=0;i<=4;i++){const v=mn+(mx-mn)*i/4,yy=y(v);x.beginPath();x.moveTo(0,yy);x.lineTo(W-pad,yy);x.stroke();x.fillText(v<10?v.toFixed(3):v.toFixed(2),W-pad+6,yy+4)}
+  candles.forEach((c,i)=>{const up=c.c>=c.o,col=up?'#7ef0a8':'#ff7a7a',cx=i*cw+cw/2;x.strokeStyle=col;x.fillStyle=col;x.globalAlpha=hi==null||hi===i?1:.75;
+    x.beginPath();x.moveTo(cx,y(c.h));x.lineTo(cx,y(c.l));x.stroke();const t=y(Math.max(c.o,c.c)),b=y(Math.min(c.o,c.c));x.fillRect(cx-cw*.32,t,Math.max(1,cw*.64),Math.max(1,b-t));
+    x.globalAlpha=.22;x.fillRect(cx-cw*.32,H-c.v/vmax*vh,Math.max(1,cw*.64),c.v/vmax*vh);x.globalAlpha=1});
+  const last=candles[candles.length-1],ly=y(last.c);x.setLineDash([3,4]);x.strokeStyle='#d4ff5a';x.beginPath();x.moveTo(0,ly);x.lineTo(W-pad,ly);x.stroke();x.setLineDash([]);
+  x.fillStyle='#d4ff5a';x.fillRect(W-pad+2,ly-9,pad-2,18);x.fillStyle='#111';x.fillText(last.c<10?last.c.toFixed(3):last.c.toFixed(2),W-pad+6,ly+4);
+  const c=hi!=null?candles[hi]:null;M.$('#ohlc').textContent=c?`${new Date(c.ts*1000).toLocaleString([], {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}  O ${c.o.toFixed(2)} H ${c.h.toFixed(2)} L ${c.l.toFixed(2)} C ${c.c.toFixed(2)}`:''}
+M.$('#cv').onmousemove=e=>{if(!candles.length)return;const r=e.target.getBoundingClientRect(),i=Math.floor((e.clientX-r.left)/((r.width-62)/candles.length));draw(i>=0&&i<candles.length?i:null)};
+M.$('#cv').onmouseleave=()=>candles.length&&draw();
+/* recent trades */
+async function loadTrades(){
+  if(!T||!T.pool){M.$('#trades').innerHTML='<p class="muted" style="font-size:14px">No trades indexed yet.</p>';return}
+  try{const d=await gecko(`pools/${T.pool}/trades`,25000);const me=T.addr===ZERO?null:T.addr.toLowerCase();
+    const rows=(d.data||[]).slice(0,14).map(x=>{const a=x.attributes;const buy=me?a.to_token_address.toLowerCase()===me:a.kind==='buy';
+      const px=me?(buy?a.price_to_in_usd:a.price_from_in_usd):(a.kind==='buy'?a.price_to_in_usd:a.price_from_in_usd);
+      return `<div class="r"><span class="${buy?'up':'dn'}">${buy?'BUY':'SELL'}</span><a target="_blank" rel="noopener" href="https://robinhoodchain.blockscout.com/tx/${a.tx_hash}">${M.usd(+a.volume_in_usd)} @ ${M.usd(+px)}</a><span class="muted">${M.ago(a.block_timestamp)}</span></div>`});
+    M.$('#trades').innerHTML=rows.join('')||'<p class="muted" style="font-size:14px">No recent trades.</p>';
+  }catch(e){M.$('#trades').innerHTML=`<p class="muted" style="font-size:14px">${M.esc(e.message)}</p>`}
+}
+</script>
+</body>
+</html>

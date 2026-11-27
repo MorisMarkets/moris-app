@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Research — MORIS</title>
+<meta name="description" content="Research, notes and deep-dives on trading stock tokens on Robinhood Chain.">
+<meta name="theme-color" content="#08080a">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MORIS">
+<meta property="og:title" content="Research — MORIS">
+<meta property="og:description" content="Research, notes and deep-dives on trading stock tokens on Robinhood Chain.">
+<meta property="og:image" content="assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css?v=22">
+<style>
+.feat{display:grid;grid-template-columns:1.1fr 1fr;gap:0;border:1px solid var(--line);border-radius:28px;overflow:hidden;transition:border-color .2s}
+.feat:hover{border-color:var(--line-2)}
+.feat .art{min-height:300px;background:radial-gradient(60% 80% at 30% 70%,rgba(212,255,90,.35),transparent 60%),radial-gradient(60% 80% at 80% 20%,rgba(255,150,120,.35),transparent 60%),linear-gradient(160deg,#1a1726,#0f1512);display:grid;place-items:center}
+.feat .art img{width:90px;opacity:.9}
+.feat .tx{padding:36px;display:flex;flex-direction:column;gap:14px;justify-content:center;background:var(--panel)}
+.feat h2{font-size:34px;letter-spacing:-.035em;line-height:1.08;font-weight:600}
+.feat p{color:var(--ink-2)}
+.posts{border-top:1px solid var(--line);margin-top:40px}
+.post{display:grid;grid-template-columns:140px 1fr 110px 30px;gap:24px;align-items:center;padding:26px 0;border-bottom:1px solid var(--line);transition:padding .3s}
+.post:hover{padding-left:12px}
+.post h3{font-size:22px;font-weight:500;letter-spacing:-.025em;line-height:1.2}
+.post p{color:var(--ink-3);font-size:14px;margin-top:4px}
+.post .arr{color:var(--ink-3);transition:transform .3s}
+.post:hover .arr{transform:translateX(6px);color:var(--lime)}
+.bar-f{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-top:60px}
+@media (max-width:800px){.feat{grid-template-columns:1fr}.feat .art{min-height:180px}.post{grid-template-columns:1fr;gap:6px}.post .arr{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="page-hero"><span class="label l">Writing</span><h1>Research, notes &amp; <i class="s">deep-dives</i></h1><p>What we learn building the trading home for Robinhood Chain — market structure, routing, risk and engineering.</p></div>
+  <a class="feat" id="feat"></a>
+  <div class="bar-f"><div class="chips" id="cats"></div><span class="muted" id="count" style="font-size:14px"></span></div>
+  <div class="posts" id="list"></div>
+</div>
+<script src="assets/config.js?v=22"></script>
+<script src="assets/shell.js?v=22"></script>
+<script>
+const M=MORIS;M.siteShell('Research');let cat='All';
+const f=M.posts[0];M.$('#feat').href='article.html?id='+f.id;
+M.$('#feat').innerHTML=`<div class="art"><img src="assets/moris-mark.png" alt=""></div><div class="tx"><span class="label l">Featured · ${f.cat}</span><h2>${f.t}</h2><p>${f.ex}</p><span class="label">${f.d} · ${f.min} min read</span><span class="btn btn-light" style="align-self:flex-start">Read article →</span></div>`;
+const cats=['All',...new Set(M.posts.map(p=>p.cat))];
+M.$('#cats').innerHTML=cats.map(c=>`<button class="${c===cat?'on':''}">${c}</button>`).join('');
+M.$$('#cats button').forEach(b=>b.onclick=()=>{cat=b.textContent;M.$$('#cats button').forEach(z=>z.classList.toggle('on',z===b));list()});
+function list(){const ps=M.posts.filter(p=>cat==='All'||p.cat===cat);M.$('#count').textContent=ps.length+' article'+(ps.length>1?'s':'');
+  M.$('#list').innerHTML=ps.map(p=>`<a class="post" href="article.html?id=${p.id}"><span class="label">${p.d}</span><div><h3>${p.t}</h3><p>${p.ex}</p></div><span class="label l">${p.cat}</span><span class="arr">→</span></a>`).join('')}
+list();
+</script>
+</body>
+</html>

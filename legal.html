@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Legal — MORIS</title>
+<meta name="description" content="MORIS terms of service, privacy policy and risk disclosure.">
+<meta name="theme-color" content="#08080a">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MORIS">
+<meta property="og:title" content="Legal — MORIS">
+<meta property="og:description" content="MORIS terms of service, privacy policy and risk disclosure.">
+<meta property="og:image" content="assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css?v=22">
+<style>
+.lg{max-width:780px;margin:0 auto}
+.lg .tabs{margin:10px 0 30px}
+.lg section{display:none}
+.lg section.on{display:block}
+.lg h2{font-size:30px;letter-spacing:-.03em;margin-bottom:6px}
+.lg h3{font-size:18px;margin:28px 0 8px}
+.lg p,.lg li{color:var(--ink-2);line-height:1.7}
+.lg ul{padding-left:20px;margin-top:8px;display:flex;flex-direction:column;gap:6px}
+.draft{padding:14px 16px;border-radius:14px;border:1px solid rgba(255,179,138,.4);background:rgba(255,179,138,.06);color:var(--ink-2);font-size:14px;margin-bottom:24px}
+</style>
+</head>
+<body>
+<div class="wrap lg">
+  <div class="page-hero" style="padding-bottom:20px"><span class="label l">Legal</span><h1>The <i class="s">fine</i> print</h1></div>
+  <div class="tabs" id="tabs"><button data-t="terms">Terms of service</button><button data-t="privacy">Privacy policy</button><button data-t="risk">Risk disclosure</button></div>
+  <div class="draft">These documents are a starting template for the MORIS website. Have them reviewed by qualified legal counsel in your jurisdiction before relying on them.</div>
+
+  <section id="terms"><h2>Terms of service</h2><p class="muted">Last updated: November 2026</p>
+    <h3>1. About MORIS</h3><p>MORIS is a non-custodial web interface for interacting with smart contracts on Robinhood Chain. MORIS is an independent project and is not affiliated with, endorsed by or sponsored by Robinhood Markets, Inc.</p>
+    <h3>2. Your wallet, your responsibility</h3><p>You connect your own wallet and approve every transaction yourself. MORIS never holds your funds or private keys and cannot reverse transactions once they are confirmed onchain.</p>
+    <h3>2a. Third-party protocols</h3><p>Swaps and bridges are executed by contracts and providers aggregated by LI.FI; loans are provided by Morpho Blue markets. MORIS does not control these protocols and is not responsible for their operation, availability or losses arising from them.</p>
+    <h3>3. Eligibility and restricted jurisdictions</h3><p>You are responsible for making sure that using MORIS and holding stock tokens is lawful where you live. Stock tokens are not available to residents of, or persons located in, certain jurisdictions — including the United States — and to sanctioned persons. You must not use MORIS if any of these apply to you. Before connecting a wallet, MORIS asks you to confirm this; the confirmation is stored only in your browser.</p>
+    <h3>4. No advice</h3><p>Nothing on MORIS is investment, financial, legal or tax advice. Baskets, research and data are provided for information only.</p>
+    <h3>5. Availability</h3><p>MORIS is provided "as is". Networks, bridges and third-party services can experience delays or outages that are outside our control.</p>
+    <h3>6. Changes</h3><p>We may update these terms. Material changes will be announced on this page.</p></section>
+
+  <section id="privacy"><h2>Privacy policy</h2><p class="muted">Last updated: November 2026</p>
+    <h3>What we collect</h3><ul><li>Your public wallet address when you connect.</li><li>Basic, anonymous usage analytics to improve the site.</li><li>Information you choose to send us, such as support messages.</li></ul>
+    <h3>What we don't collect</h3><p>We never ask for or store your seed phrase, private keys or passwords. MORIS does not require an account, email or ID to use.</p>
+    <h3>Third-party services</h3><p>To show prices and execute your actions, your browser talks directly to these services, which may see your IP address and public wallet address: LI.FI (quotes, swaps, bridges, transfer history), GeckoTerminal (charts and market data), Blockscout (balances and activity), Morpho (lending data), the Robinhood Chain public RPC, and jsDelivr (code library delivery). Their own privacy policies apply.</p>
+    <h3>Onchain data</h3><p>Transactions on Robinhood Chain are public by design. Anyone can see activity linked to a wallet address.</p>
+    <h3>Your choices</h3><p>You can disconnect your wallet at any time and clear your browser storage to remove local preferences such as your watchlist.</p></section>
+
+  <section id="risk"><h2>Risk disclosure</h2><p class="muted">Please read carefully before trading.</p>
+    <h3>Market risk</h3><p>The value of stock tokens can go down as well as up. You can lose some or all of the amount you invest. Past performance does not predict future returns.</p>
+    <h3>Stock tokens are not shares</h3><p>A stock token tracks the price of an underlying asset. It may not carry the same rights as the share itself, such as voting rights, and its availability depends on the issuer and your jurisdiction.</p>
+    <h3>24/7 trading</h3><p>Stock tokens trade outside traditional market hours, when liquidity can be thinner and prices can move sharply.</p>
+    <h3>Borrowing and liquidation</h3><p>If the value of your collateral falls, your loan can be liquidated and part of your collateral sold, possibly at an unfavourable price.</p>
+    <h3>Smart contract and bridge risk</h3><p>Smart contracts, bridges and blockchains can contain bugs or be exploited, which may lead to loss of funds.</p></section>
+</div>
+<script src="assets/config.js?v=22"></script>
+<script src="assets/shell.js?v=22"></script>
+<script>
+const M=MORIS;M.siteShell('');
+function show(t){if(!['terms','privacy','risk'].includes(t))t='terms';M.$$('.lg section').forEach(s=>s.classList.toggle('on',s.id===t));M.$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t))}
+M.$$('#tabs button').forEach(b=>b.onclick=()=>{history.replaceState(null,'','#'+b.dataset.t);show(b.dataset.t)});
+addEventListener('hashchange',()=>show(location.hash.slice(1)));show(location.hash.slice(1));
+</script>
+</body>
+</html>
